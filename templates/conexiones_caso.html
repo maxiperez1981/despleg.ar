@@ -1,0 +1,69 @@
+{% extends "_shell.html" %}
+{% block title %}Conexiones · despleg.ar{% endblock %}
+{% block content %}
+{% macro token() %}<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% set incluidos = c.elementos|rejectattr('excluido')|list %}
+<p><a href="{{ url_for('view', sid=c.id) }}">← Volver a la situación</a> · <a href="{{ url_for('conexiones_mias') }}">Conexiones entre mis situaciones</a></p>
+<h1>Conexiones de «{{ c.titulo }}»</h1>
+<p>Una conexión une un elemento de esta situación con uno de otra y dice si coincide, difiere o se repite. No fusiona casos ni promedia nada.</p>
+
+<section class="team-card"><h2>{{ 'Activadas' if c.activa else 'Apagadas' }}</h2>
+<p class="composer-privacy team-warning" role="note"><strong>Quién lo va a ver.</strong> Al activarlas, las conexiones de esta situación las ves <strong>solo vos ({{ current_user.username }})</strong>. Activarlas no comparte nada con ningún equipo. Quien administra la aplicación o el servidor puede acceder a la base de datos.<br>Activar no envía nada a ningún proveedor de IA. Solo si después pedís «Proponer conexiones con IA», los elementos no excluidos de tus situaciones activadas se envían a un proveedor externo de modelos.</p>
+{% if c.derivada %}<p class="flow-notice">Esta situación se armó con el contexto común de un equipo. Para no conectar lo que escribieron otras personas, solo participan los cambios que sumaste vos y las afirmaciones que escribas acá.</p>{% endif %}
+{% if not c.activa %}
+<form method="post" action="{{ url_for('conexiones_activar', sid=c.id) }}">{{ token() }}
+<label class="team-radio"><input type="checkbox" name="confirmo" value="1" required> Entiendo quién lo va a ver.</label>
+<button type="submit">Activar las conexiones de esta situación</button></form>
+{% else %}
+<form method="post" action="{{ url_for('conexiones_desactivar', sid=c.id) }}">{{ token() }}
+<p>Al desactivar, esta situación deja de aparecer en tus conexiones y en las de los equipos con los que la compartiste. <strong>Lo que otra persona ya haya descargado o copiado no se borra.</strong> Si la volvés a activar, tus conexiones vuelven a verse; para los equipos tenés que compartirla otra vez.</p>
+<button type="submit">Desactivar</button></form>
+{% endif %}
+</section>
+
+{% if c.activa %}
+<section class="team-card" id="elementos"><h2>Qué participa · {{ incluidos|length }} de {{ c.elementos|length }}</h2>
+<p>Desmarcá lo que no quieras conectar. Los elementos del mapa y las preguntas sugeridas vienen de la IA y quedan rotulados así. Las preguntas sugeridas empiezan desmarcadas porque suelen repetirse entre casos.</p>
+<form method="post" action="{{ url_for('conexiones_excluir_relato', sid=c.id) }}">{{ token() }}<button type="submit">Excluir todo el relato y los cambios</button></form>
+<form method="post" action="{{ url_for('conexiones_elementos', sid=c.id) }}">{{ token() }}
+{% for e in c.elementos %}<div class="team-item">
+<input type="hidden" name="mostrado" value="{{ e.clave }}">
+<label class="team-radio"><input type="checkbox" name="incluir" value="{{ e.clave }}" {% if not e.excluido %}checked{% endif %}> <span><span class="team-text">{{ e.texto }}</span>{% if e.detalle %}<br><small>{{ e.detalle }}</small>{% endif %}</span></label>
+<p class="team-meta">{{ etiquetas[e.clase] }}{% if e.clase_elegida %} (clase elegida por vos){% endif %}{% if e.origen == 'ia' %} · texto generado por la IA{% endif %}{% if e.fuente %} · Fuente: {{ e.fuente }}{% endif %}</p>
+<details><summary>Cambiar clase o fuente</summary>
+<label>Clase <select name="clase:{{ e.clave }}">{% if not e.clave.startswith('a:') %}<option value="">Sin elegir</option>{% endif %}{% for k, label in clases.items() %}<option value="{{ k }}" {% if (e.clase_elegida or e.clave.startswith('a:')) and e.clase == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>Fuente <input name="fuente:{{ e.clave }}" maxlength="500" value="{{ e.fuente if e.clave.startswith('a:') else e.get('fuente_elegida', '') }}"></label></details>
+</div>{% else %}<p>No hay elementos todavía.</p>{% endfor %}
+{% if c.elementos %}<button type="submit">Guardar lo marcado</button>{% endif %}</form>
+
+<h3>Agregar una afirmación</h3>
+<form method="post" action="{{ url_for('conexiones_afirmacion', sid=c.id) }}">{{ token() }}
+<label>Qué afirmás <textarea name="texto" required maxlength="600" rows="2"></textarea></label>
+<label>Clase <select name="clase" required>{% for k, label in clases.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
+<label>Fuente (obligatoria para un dato documentado) <input name="fuente" maxlength="500"></label>
+<button type="submit">Agregar</button></form>
+{% for e in c.elementos if e.clave.startswith('a:') %}{% if loop.first %}<h3>Borrar afirmaciones que agregaste</h3><p><small>Lo que otra persona ya haya copiado o descargado no se borra.</small></p>{% endif %}
+<form class="team-inline" method="post" action="{{ url_for('conexiones_afirmacion_borrar', sid=c.id, aid=e.clave[2:]) }}">{{ token() }}<button type="submit">Borrar «{{ e.texto|truncate(50) }}»</button></form>{% endfor %}
+</section>
+
+<section class="team-card" id="equipos"><h2>Compartir con un equipo (optativo)</h2>
+{% if not c.equipos %}<p>No integrás ningún equipo.</p>{% endif %}
+{% for q in c.equipos %}<div class="team-item"><h3><a href="{{ url_for('conexiones_equipo', eid=q.id) }}">{{ q.nombre }}</a></h3>
+{% if q.compartida %}<p><strong>Compartida</strong> con: {{ 'todo el equipo' if q.compartida.visibilidad == 'equipo' else 'solo la coordinación' }}.{% if q.pendientes %} {{ q.pendientes }} elemento(s) de esta situación <strong>no</strong> se comparten con este equipo (los desmarcaste, o son nuevos o cambiaron).{% endif %}</p>{% endif %}
+{% if not q.encuadre %}<p>Registrá tu <a href="{{ url_for('team_view', eid=q.id) }}">encuadre en este equipo</a> antes de compartir.</p>
+{% else %}<form method="post" action="{{ url_for('conexiones_compartir', sid=c.id) }}">{{ token() }}<input type="hidden" name="equipo" value="{{ q.id }}">
+<input type="hidden" name="visibilidad_vista" value="{{ q.compartida.visibilidad if q.compartida else '' }}">
+<fieldset><legend>Qué se comparte con este equipo (se envía exactamente lo que marques acá)</legend>
+{% for o in q.opciones %}<label class="team-radio"><input type="checkbox" name="visto" value="{{ o.clave }}|{{ o.h }}" {% if o.marcado %}checked{% endif %}> <span><span class="team-text">{{ o.texto }}</span>{% if o.detalle %}<br><small>{{ o.detalle }}</small>{% endif %}<br><small>{{ etiquetas[o.clase] }}{% if o.fuente %} · Fuente: {{ o.fuente }}{% endif %}{% if q.compartida and not o.marcado %} · hoy no se comparte{% endif %}</small></span></label>{% endfor %}</fieldset>
+<p class="composer-privacy team-warning" role="note"><strong>Antes de compartir.</strong> Con «Todo el equipo» los ven: {{ q.todos }}. Con «Solo la coordinación» los ven: {{ q.coordinacion }} y vos. Quien pueda verlos puede pedir propuestas a la IA, y eso <strong>envía esos elementos a un proveedor externo de modelos</strong> dentro de su pedido. Quien se sume al equipo más adelante también va a ver lo que esté compartido con todo el equipo. No incluyas datos personales ni información reservada. Lo que alguien ya haya copiado no se borra.</p>
+<label>Nombre con que la va a ver el equipo (no se usa el título de tu situación) <input name="nombre" maxlength="80" value="{{ q.compartida.nombre if q.compartida else '' }}"></label>
+<label>Quién la ve <select name="visibilidad" required><option value="">Elegí</option><option value="equipo" {% if q.compartida and q.compartida.visibilidad == 'equipo' %}selected{% endif %}>Todo el equipo</option><option value="coordinacion" {% if q.compartida and q.compartida.visibilidad == 'coordinacion' %}selected{% endif %}>Solo la coordinación</option></select></label>
+<label class="team-radio"><input type="checkbox" name="confirmo" value="1" required> Vi quién lo va a ver y qué se comparte.</label>
+<button type="submit">{{ 'Actualizar lo compartido' if q.compartida else 'Compartir con este equipo' }}</button></form>{% endif %}
+{% if q.compartida %}<form method="post" action="{{ url_for('conexiones_dejar', sid=c.id) }}">{{ token() }}<input type="hidden" name="equipo" value="{{ q.id }}"><button type="submit">Dejar de compartir</button></form>{% endif %}
+</div>{% endfor %}
+</section>
+{% endif %}
+
+{% if c.registro %}<section class="team-card"><details><summary>Registro de activaciones y visibilidad</summary><ul>{% for r in c.registro %}<li>{{ r.created_at.strftime('%d/%m/%Y %H:%M') }} · {{ r.username }} {{ r.accion }}</li>{% endfor %}</ul></details></section>{% endif %}
+{% endblock %}

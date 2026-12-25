@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ s.title }} | despleg.ar</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=20261026-reading-layout">
+  <link rel="stylesheet" href="{{ url_for('static', filename='comparison.css') }}?v=20261027">
+<link rel="stylesheet" href="{{ url_for('static', filename='reviews.css') }}?v=20261027">
+  <link rel="stylesheet" href="{{ url_for('static', filename='reading-navigation.css') }}?v=20261027-planes">
+  <link rel="stylesheet" href="{{ url_for('static', filename='focus-scope.css') }}?v=20261104b">
+</head>
+<body class="reading-screen">
+  <header class="top minimal-top">
+    <a href="/" class="brand">despleg.ar <small>generador de contexto</small></a>
+    <nav><a href="{{ url_for('graph_view', sid=s.id) }}">Memoria gráfica</a><a href="/">Situaciones</a><a href="{{ url_for('conexiones_caso', sid=s.id) }}">Conexiones</a><a href="{{ url_for('marco_caso', sid=s.id) }}">Marco</a><a href="{{ url_for('team_list') }}">Equipos</a></nav>
+  </header>
+
+  <main class="context-page">
+    {% set latest=(s.lens_cycles|last) if s.lens_cycles else None %}
+    {% set integration=latest.integration if latest and latest.integration else ctx.integration %}
+
+    <section class="context-hero">
+      <a class="back-to-situations" href="{{ url_for('index') }}">← Todas las situaciones</a><p class="eyebrow">Tu espacio de lectura</p>
+      <h1>{{ s.title }}</h1>
+      <p>Una lectura abierta, que cambia con lo que vas contando.</p><p><a href="#tab-fuerzas">Abrir planos de lectura →</a></p>
+    </section>
+    {% include "focus_scope.html" %}
+    {% set pending_entries = ctx.entries|selectattr("processing_status", "equalto", "pendiente")|list %}
+    {% set processing_entries = ctx.entries|selectattr("processing_status", "equalto", "procesando")|list %}
+    {% set failed_entries = ctx.entries|selectattr("processing_status", "equalto", "error")|list %}
+    {% set processed_entries = ctx.entries|selectattr("processing_status", "equalto", "procesada")|list %}
+    {% macro plain(value) -%}
+      {% if value is mapping %}{{ value.get('question') or value.get('label') or value.get('description') or value.get('text') or '' }}{% else %}{{ value }}{% endif %}
+    {%- endmacro %}
+    <div class="reading-workspace {% if pending_entries or processing_entries or failed_entries or ctx.reading.status == 'no_iniciada' %}has-process-action{% endif %}">
+    <section class="reading-overview" aria-labelledby="overview-heading">
+      <div class="panel-head"><div><p class="eyebrow">Lectura actual</p><h2 id="overview-heading">Lo que aparece en tu situación</h2></div></div>
+      {% set guardado = request.args.get("guardado") %}{% if guardado in ("aporte", "repetido", "correccion") %}<p class="save-notice" role="status" aria-live="polite" style="margin:10px 0 14px;padding:9px 12px;border-left:3px solid #2f7a4f;background:#eef6f0;border-radius:4px;font-size:.92rem;line-height:1.45">{% if guardado == "aporte" %}<strong>Aporte guardado.</strong> Para que la lectura lo tome, actualizala cuando quieras.{% elif guardado == "repetido" %}<strong>Ese aporte ya estaba guardado.</strong> Llegó dos veces seguidas y no lo dupliqué.{% else %}<strong>Corrección guardada.</strong> La lectura la toma cuando se actualiza.{% endif %}</p>{% endif %}
+      {% if processing_entries %}
+        <div class="pending-process" role="status" aria-live="polite" data-processing-status="{{ url_for('processing_status_route', sid=s.id) }}"><div><strong data-processing-title>Estamos preparando la lectura</strong><p data-processing-message>Tu relato está guardado. Avisaremos aquí cuando termine; podés seguir escribiendo.</p></div><a class="flow-link" data-processing-link href="{{ url_for('view', sid=s.id) }}">Consultar si terminó</a></div>
+      {% elif not failed_entries and (pending_entries or ctx.reading.status == 'no_iniciada') %}
+        <form action="{{ url_for('process_pending_entries_route' if pending_entries else 'start_reading_route', sid=s.id) }}" method="post" class="pending-process"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><div><strong>{% if integration %}Hay información nueva por incorporar{% else %}Tu relato está guardado{% endif %}</strong><p>{% if integration %}La lectura de abajo corresponde al análisis anterior.{% else %}El siguiente paso es preparar una primera lectura. Puede tardar unos minutos.{% endif %}</p></div><button>{% if integration %}Actualizar lectura{% else %}Preparar primera lectura{% endif %}</button></form>
+      {% endif %}
+      {% if failed_entries %}<div class="flow-notice" role="status"><p>No se pudo completar el análisis de {{ failed_entries|length }} entrada(s). El texto sigue guardado. Los resultados pueden estar incompletos.</p>{% if not processing_entries %}<form action="{{ url_for('retry_failed_entries_route', sid=s.id) }}" method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><p>El reintento incluirá las entradas fallidas y las que siguen pendientes.</p><button>Reintentar análisis</button></form>{% endif %}</div>{% endif %}
+      {% if integration and integration.get('_engine_ok') == false %}<p class="flow-notice">No se obtuvo una respuesta válida de IA para esta síntesis. Se muestra contenido de respaldo que necesita revisión.</p>{% endif %}
+      {% if ctx.reviews_pending %}<p class="flow-notice">Esta lectura todavía puede contener afirmaciones que revisaste. <a href="#human-reviews">Ver y aplicar las revisiones guardadas</a>.</p>{% endif %}
+      <div class="overview-grid">
+        <article class="main-synthesis"><h3>Qué entendió</h3>{% if integration.observation %}<p>{{ integration.observation }}</p>{% else %}<p>Todavía no hay una síntesis. Prepará la primera lectura para explorar lo que contaste.</p>{% endif %}</article>
+        <article class="open-questions"><h3>Qué falta aclarar</h3><ul>{% for question in ctx.research_questions[:3] %}<li>{{ plain(question) }}</li>{% else %}<li>{% if integration.next_question %}{{ integration.next_question }}{% else %}Todavía no se identificaron preguntas. Podés agregar qué dato falta o qué te genera dudas.{% endif %}</li>{% endfor %}</ul></article>
+        <article class="next-step"><h3>Por dónde seguir</h3><p>{% if integration %}{{ plain(ctx.decantation.minimum_next_step or ctx.interface_summary.next_move) }}{% else %}Prepará la primera lectura y revisá si refleja lo que quisiste contar.{% endif %}</p><a href="#agregar-cambio">Sumar un dato o corregir →</a></article>
+      </div>
+      <p class="overview-note">Lectura provisional · Podés corregirla y contrastarla con los hechos.</p>
+      {% include "entry_comparison.html" %}
+    </section>
+
+    <aside class="editor-panel" aria-labelledby="agregar-cambio">
+        <p class="eyebrow">Seguir construyendo</p><h2 id="agregar-cambio">¿Qué cambió?</h2><p class="editor-intro">Sumá un dato, una duda o algo que la lectura no entendió bien.</p>
+        <p class="composer-privacy" role="note" style="margin:10px 0 0;padding:9px 12px;border-left:3px solid #b9822e;background:#fbf4e6;border-radius:4px;font-size:.88rem;line-height:1.45;color:#4a3d27"><strong>Privacidad.</strong> No cargues datos personales, información reservada ni situaciones identificables. El relato, el audio dictado y los criterios que anotes se envían a proveedores externos de IA sin anonimización previa; la anonimización opcional solo se aplica al exportar.</p>
+        <form action="{{ url_for('entry', sid=s.id) }}" method="post" id="voiceForm" class="context-input"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <label class="sr-only" for="update-text">Dato nuevo o corrección</label><textarea id="update-text" name="raw_text" required rows="6" placeholder="Por ejemplo: la fecha cambió, apareció otra opción o esa relación no es así…"></textarea>
+          <div class="voice-actions">
+            <button type="button" id="voiceButton" class="voice-button">Hablar</button>
+            <button type="submit">Guardar cambio</button>
+          </div>
+          <small id="voiceStatus" class="voice-status">Podés dictar y revisar antes de guardar.</small>
+        </form><p class="save-explanation">Primero se guarda tu aporte. Después podrás incorporarlo con «Actualizar lectura».</p>
+      {% include "human_reviews.html" %}
+    </aside>
+    </div>
+
+    <section class="context-layout simple-flow">
+      <section class="conversation-panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">El hilo de la situación</p>
+            <h2>Lo último en el hilo</h2>
+          </div>
+          <span>{{ ctx.entries|length }} entrada(s)</span>
+        </div>
+        <div class="chat-thread compact-thread">
+          {% for e in ctx.entries[-1:] %}
+            <article class="bubble user-bubble">
+              <small>{% if e.created_at %}{{ e.created_at[:10] }} · {% endif %}{{ e|entry_label }}</small>
+              <p>{{ e|entry_text }}</p>
+            </article>
+            <article class="bubble ai-bubble">
+              <small>Estado de la entrada</small>
+              <p>{% if e.processing_status == 'pendiente' %}Guardado. Falta incorporar esta entrada a la lectura.{% elif e.processing_status == 'procesando' %}Guardado. Se está incorporando a la lectura.{% elif e.processing_status == 'error' %}El análisis de esta entrada falló. Tu texto está guardado y podés reintentarlo desde el aviso de arriba.{% elif e.processing_status == 'conversacion' %}Mensaje guardado en el historial. Para actualizar la lectura, agregá un dato concreto o una corrección sobre la situación.{% else %}{{ e.change_summary or e.assistant_text or 'Entrada guardada.' }}{% endif %}</p>
+            </article>
+          {% endfor %}
+        </div>
+
+
+        <details class="flow-details" id="historial"><summary>Ver el historial completo · {{ ctx.entries|length }} entrada(s)</summary>
+          {% for e in ctx.entries %}<article class="history-entry" id="entry-{{ e.id }}"><small>Entrada {{ loop.index }} · {{ e|entry_label }}{% if e.created_at %} · {{ e.created_at[:10] }}{% endif %}</small><p>{{ e|entry_text }}</p>{% if e.processing_status == 'procesada' and e.change_summary %}<p><strong>Resultado registrado:</strong> {{ e.change_summary }}</p>{% endif %}</article>{% endfor %}
+        </details>
+      </section>
+    </section>
+
+    <details class="flow-details advanced-reading"><summary>Explorar más · lecturas, mapa y exportación</summary>
+      <div class="framework-banner">
+        <div>
+          <small>Marco activo</small>
+          <strong>{{ ctx.framework.name }}</strong>
+          <span>{{ ctx.framework.version }} · {% if ctx.reading.status == 'no_iniciada' %}modelo elegido · sin procesar{% else %}{{ ctx.reading.status.replace('_',' ') }}{% endif %}</span>
+        </div>
+        <div>
+          <small>Decantación</small>
+          <strong>{{ ctx.decantation.label }}</strong>
+          <span>{{ ctx.decantation.reason }}</span>
+        </div>
+        {% if ctx.reading.status == 'no_iniciada' %}
+          <form action="{{ url_for('start_reading_route', sid=s.id) }}" method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="strong-button">Procesar con IA</button></form>
+        {% endif %}
+      </div>
+
+      {% if ctx.framework.orientation_contrast %}
+        {% set contrast = ctx.framework.orientation_contrast %}
+        <section class="orientation-contrast" aria-label="Contraste de lectura Oriente y Occidente">
+          <div class="orientation-contrast-head">
+            <div>
+              <small>Aprender por contraste</small>
+              <h2>{{ contrast["title"] }}</h2>
+            </div>
+            <p>{{ contrast["summary"] }}</p>
+          </div>
+          <div class="orientation-contrast-grid">
+            {% for column in contrast["columns"] %}
+              <article>
+                <h3>{{ column["label"] }}</h3>
+                <ul>
+                  {% for item in column["items"] %}<li>{{ item }}</li>{% endfor %}
+                </ul>
+              </article>
+            {% endfor %}
+          </div>
+          <div class="orientation-questions">
+            {% for question in contrast["questions"] %}<span>{{ question }}</span>{% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+    {% set active_has_content = ctx.reading.ai_lens_runs or ctx.reading.layer_views or ctx.reading.lens_cycles or ctx.reading.layer_integrations %}
+    <section class="reading-switcher">
+      <div>
+        <p class="eyebrow">Modelo y procesamiento</p>
+        <div class="reading-list">
+          {% for reading in ctx.readings %}
+            <form action="{{ url_for('activate_reading_route', sid=s.id, reading_id=reading.id) }}" method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <button class="{% if reading.id == s.active_reading_id %}active{% endif %}" title="{{ reading.framework_version }}">{{ reading.framework_name }} · {% if reading.status == 'no_iniciada' %}sin procesar{% else %}{{ reading.status.replace('_',' ') }}{% endif %}</button>
+            </form>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="reading-actions">
+        {% if not active_has_content %}
+          <form action="{{ url_for('start_reading_route', sid=s.id) }}" method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <button class="ghost-button strong-button">Procesar con IA</button>
+          </form>
+        {% endif %}
+        <form action="{{ url_for('create_reading_route', sid=s.id) }}" method="post" class="new-reading-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <select name="framework_id">{% for fw in framework_options %}<option value="{{ fw.id }}" {% if fw.id == ctx.reading.framework_id %}selected{% endif %}>{{ fw.name }}</option>{% endfor %}</select>
+          <button class="ghost-button">{% if active_has_content %}Nueva lectura{% else %}Cambiar marco{% endif %}</button>
+        </form>
+      </div>
+    </section>
+
+    {% set comparable_readings = ctx.reading_comparison|rejectattr("status", "equalto", "no_iniciada")|list %}
+    {% if comparable_readings|length > 1 %}
+      <details class="reading-comparison">
+        <summary>Comparar lecturas sin fusionarlas</summary>
+        <div class="reading-comparison-grid">
+          {% for item in comparable_readings %}
+            <article>
+              <small>{{ item.framework_version }}</small>
+              <strong>{{ item.framework_name }}</strong>
+              <p>{{ item.status.replace('_',' ') }}</p>
+              <dl>
+                <div><dt>Variables priorizadas</dt><dd>{{ item.prioritized_variables|join(', ') or 'Sin planos desarrollados' }}</dd></div>
+                <div><dt>Movimientos</dt><dd>{{ item.proposed_moves|join(', ') or 'Sin movimientos' }}</dd></div>
+                <div><dt>Preguntas abiertas</dt><dd>{{ item.open_questions|join(' · ') or 'Sin preguntas' }}</dd></div>
+                <div><dt>Tensiones/riesgos</dt><dd>{{ item.risks_or_tensions|join(' · ') or 'Sin tensiones registradas' }}</dd></div>
+              </dl>
+            </article>
+          {% endfor %}
+        </div>
+      </details>
+    {% endif %}
+
+      <aside class="maturity-panel">
+        <p class="eyebrow">Desarrollo del contexto</p>
+        <strong>{{ ctx.maturity.score }}/100</strong>
+        <span>{{ ctx.maturity.label }}</span>
+        <p>No indica qué decidir. Es un indicador orientativo de la información registrada; no verifica su exactitud.</p>
+        <div class="maturity-dimensions">
+        {% for key,value in ctx.maturity.dimensions.items() %}
+          <div class="maturity-row"><span>{{ key.replace('_',' ') }}</span><b>{{ value }}</b></div>
+        {% endfor %}
+        </div>
+        {% if ctx.maturity_details %}
+          <div class="maturity-detail-list">
+            {% if ctx.maturity_details.movimientos_iniciados is defined %}<div><span>Movimientos iniciados</span><b>{{ ctx.maturity_details.movimientos_iniciados }}</b></div>{% endif %}
+            {% if ctx.maturity_details.movimientos_completados is defined %}<div><span>Movimientos completados</span><b>{{ ctx.maturity_details.movimientos_completados }}</b></div>{% endif %}
+            {% if ctx.maturity_details.evidencia_generada is defined %}<div><span>Datos/evidencia externa</span><b>{{ ctx.maturity_details.evidencia_generada|length }}</b></div>{% endif %}
+            {% if ctx.maturity_details.hipotesis_contrastadas is defined %}<div><span>Hipótesis contrastadas</span><b>{{ ctx.maturity_details.hipotesis_contrastadas|length }}</b></div>{% endif %}
+            {% if ctx.maturity_details.condiciones_verificadas is defined %}<div><span>Condiciones verificadas</span><b>{{ ctx.maturity_details.condiciones_verificadas|length }}</b></div>{% endif %}
+          </div>
+        {% endif %}
+      </aside>
+    <section class="context-tabs" data-tabs>
+      <div class="tab-bar" role="tablist">
+        <button class="active" data-tab="contexto">Contexto</button>
+        <button data-tab="recorridos">Corrientes IA</button>
+        <button data-tab="trazabilidad">Trazabilidad</button>
+        <button data-tab="fuerzas">Planos</button>
+        <button data-tab="movimientos">Movimientos</button>
+        <button data-tab="memoria">Memoria</button>
+        <button data-tab="exportar">Exportar</button>
+      </div>
+
+      <section class="tab-panel active" id="tab-contexto">
+        <div class="panel-head">
+          <div><p class="eyebrow">Contexto, no prompt</p><h2>Lo que la app está construyendo</h2></div>
+        </div>
+        <div class="context-cards">
+          <article><small>Relato</small><strong>{{ ctx.entries|length }}</strong><p>Entradas desordenadas que se vuelven memoria.</p></article>
+          <article><small>Nodos</small><strong>{{ ctx.nodes|length }}</strong><p>Actores, instituciones, recursos, lugares y herramientas.</p></article>
+          <article><small>Relaciones</small><strong>{{ ctx.connections|length }}</strong><p>Vínculos que la IA puede recorrer como grafo contextual.</p></article>
+          <article><small>Corrientes IA</small><strong>{{ ctx.contextual_currents|length }}</strong><p>Varias lecturas atraviesan cada plano y conservan cruces, tensiones y repeticiones.</p></article>
+        </div>
+        {% if integration %}
+          <article class="context-reading">
+            <small>Lectura integrada</small>
+            <p>{{ integration.observation }}</p>
+            {% if integration.next_question %}<strong>{{ integration.next_question }}</strong>{% endif %}
+          </article>
+        {% endif %}
+        <div class="ai-role-list">
+          {% for run in ctx.ai_roles[:8] %}
+            <span class="{{ 'is-fallback' if run.fallback else 'is-live' }}">{{ run.provider }} · {{ run.lens }}{% if run.fallback %} · <strong>respaldo (sin IA real)</strong>{% endif %}</span>
+          {% else %}
+            <p>Todavía no hay recorrido multi-IA registrado.</p>
+          {% endfor %}
+        </div>
+
+        <section class="orientation-strip">
+          <article>
+            <small>Relaciones por revisar</small>
+            <strong>{{ ctx.interface_summary.weak_relations }}</strong>
+            <p>Vínculos inferidos o todavía débiles.</p>
+          </article>
+          <article>
+            <small>Inferencias abiertas</small>
+            <strong>{{ ctx.interface_summary.open_inferences }}</strong>
+            <p>Afirmaciones que piden fuente, conversación o dato.</p>
+          </article>
+          <article>
+            <small>Decantación</small>
+            <strong>{% if ctx.decantation.status == 'no_iniciada' %}sin procesar{% else %}{{ ctx.decantation.status.replace('_',' ') }}{% endif %}</strong>
+            <p>{{ ctx.decantation.minimum_next_step or ctx.interface_summary.next_move }}</p>
+          </article>
+        </section>
+        {% if ctx.applied_contrast %}
+          <section class="applied-contrast">
+            <div class="memory-section-head">
+              <h3>Aprender por contraste aplicado</h3>
+              <p>La misma situación se puede leer como plan a ejecutar o como potencial que madura.</p>
+            </div>
+            <div class="applied-contrast-grid">
+              <article>
+                <small>{{ ctx.applied_contrast.western.label }}</small>
+                <strong>{{ ctx.applied_contrast.western.focus }}</strong>
+                <p>{{ ctx.applied_contrast.western.question }}</p>
+                <em>{{ ctx.applied_contrast.western.risk }}</em>
+              </article>
+              <article>
+                <small>{{ ctx.applied_contrast.potential.label }}</small>
+                <strong>{{ ctx.applied_contrast.potential.focus }}</strong>
+                <p>{{ ctx.applied_contrast.potential.question }}</p>
+                <em>{{ ctx.applied_contrast.potential.move }}</em>
+              </article>
+            </div>
+            <div class="contrast-lists">
+              <article><h4>Fuerzas activas</h4><ul>{% for item in ctx.applied_contrast.forces %}<li>{{ item }}</li>{% else %}<li>Todavía no hay fuerzas desarrolladas.</li>{% endfor %}</ul></article>
+              <article><h4>Condiciones a madurar</h4><ul>{% for item in ctx.applied_contrast.conditions %}<li>{{ item }}</li>{% else %}<li>Falta registrar condiciones concretas.</li>{% endfor %}</ul></article>
+              <article><h4>Información que falta</h4><ul>{% for item in ctx.applied_contrast.missing %}<li>{{ item }}</li>{% endfor %}</ul></article>
+            </div>
+          </section>
+        {% endif %}
+      </section>
+
+      <section class="tab-panel" id="tab-recorridos">
+        <div class="panel-head"><div><p class="eyebrow">Varias lecturas de IA</p><h2>Corrientes de lectura sobre cada plano</h2></div></div>
+        <article class="context-reading"><small>Qué son y qué no son</small><p>Cada plano se lee buscando actores, cruces con otros planos, supuestos, tensiones y movimientos mínimos, bajo el marco activo: {{ ctx.framework.name }}. En la configuración actual cada plano lo recorre un solo proveedor y la integración la hace siempre el mismo, así que las corrientes, los cruces y los desacuerdos de esta pestaña pueden haber sido redactados por un mismo modelo. Sirven para abrir preguntas; no equivalen a un contraste independiente entre varias IA.</p></article>
+        {% if ctx.contextual_currents %}
+          <div class="current-board">
+            {% for plane in ctx.contextual_currents %}
+              <article class="current-plane">
+                <header>
+                  <small>{{ plane.plane }}</small>
+                  <h3>{{ plane.force }}</h3>
+                </header>
+                <div class="current-streams">
+                  {% for current in plane.currents %}
+                    <article>
+                      <small>{{ current.name }}</small>
+                      {% if current.focus %}<p>{{ current.focus }}</p>{% endif %}
+                      {% if current.finding %}<strong>{{ current.finding }}</strong>{% endif %}
+                      {% if current.tension %}<em>{{ current.tension }}</em>{% endif %}
+                    </article>
+                  {% endfor %}
+                </div>
+                {% if plane.cross_links %}
+                  <div class="current-links">
+                    <h4>Cruces con otros planos</h4>
+                    <div>
+                      {% for link in plane.cross_links %}
+                        <article><strong>{{ link.label }}</strong>{% if link.description %}<p>{{ link.description }}</p>{% endif %}{% if link.source_layer or link.target_layer %}<small>{{ link.source_layer }}{% if link.source_layer and link.target_layer %} → {% endif %}{{ link.target_layer }}</small>{% endif %}</article>
+                      {% endfor %}
+                    </div>
+                  </div>
+                {% endif %}
+                {% if plane.tensions %}
+                  <div class="current-tensions">
+                    <h4>Tensiones conservadas</h4>
+                    <ul>{% for item in plane.tensions %}<li>{{ item }}</li>{% endfor %}</ul>
+                  </div>
+                {% endif %}
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p>Todavía no hay corrientes registradas para esta lectura.</p>
+        {% endif %}
+
+        <h3 class="technical-process-title">Bitácora técnica de recorridos</h3>
+        <div class="ai-process-list">
+          {% for step in ctx.ai_process %}
+            <article>
+              <span>{{ loop.index }}</span>
+              <div>
+                <small>{{ step.agent }}</small>
+                <strong>{{ step.action }}</strong>
+                <p>{{ step.adds }}</p>
+                <dl class="ai-detail-list">
+                  {% if step.inputs_received %}<div><dt>Insumos</dt><dd>{{ step.inputs_received }}</dd></div>{% endif %}
+                  {% if step.main_finding %}<div><dt>Hallazgo</dt><dd>{{ step.main_finding }}</dd></div>{% endif %}
+                  {% if step.new_claim %}<div><dt>Afirmación nueva</dt><dd>{{ step.new_claim }}</dd></div>{% endif %}
+                  {% if step.priority_question %}<div><dt>Pregunta prioritaria</dt><dd>{{ step.priority_question }}</dd></div>{% endif %}
+                  {% if step.proposed_movement %}<div><dt>Movimiento propuesto</dt><dd>{{ step.proposed_movement }}</dd></div>{% endif %}
+                  {% if step.tension_or_conflict %}<div><dt>Tensión con otra lectura</dt><dd>{{ step.tension_or_conflict }}</dd></div>{% endif %}
+                  {% if step.evidence_level %}<div><dt>Nivel de evidencia</dt><dd>{{ step.evidence_level }}</dd></div>{% endif %}
+                </dl>
+                {% if step.handoff %}<em>{{ step.handoff }}</em>{% endif %}
+              </div>
+            </article>
+          {% else %}
+            <p>Todavía no hay recorridos registrados.</p>
+          {% endfor %}
+        </div>
+        {% if ctx.synergies %}
+          <div class="synergy-list">
+            <h3>Cruces que propone la integración</h3>
+            {% for item in ctx.synergies %}
+              <article>{% if item is mapping %}<strong>{{ item.label }}</strong><p>{{ item.description }}</p>{% else %}{{ item }}{% endif %}</article>
+            {% endfor %}
+          </div>
+        {% endif %}
+        {% if ctx.unresolved_disagreements %}
+          <div class="synergy-list disagreement-list">
+            <h3>Desacuerdos que la integración conserva</h3>
+            {% for item in ctx.unresolved_disagreements %}
+              <article>{{ item }}</article>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="tab-panel" id="tab-trazabilidad">
+        <div class="panel-head"><div><p class="eyebrow">Trazabilidad epistemológica</p><h2>Qué se afirma y de dónde sale</h2></div></div>
+        {% if ctx.traceability_explanation %}<article class="context-reading"><small>Qué falta para subir trazabilidad</small><p>{{ ctx.traceability_explanation }}</p></article>{% endif %}
+        <div class="claim-filter-bar" data-claim-filters>
+          <button type="button" class="active" data-claim-filter="all">Todo</button>
+          <button type="button" data-claim-filter="afirmacion">Afirmaciones</button>
+          <button type="button" data-claim-filter="supuesto">Supuestos / inferencias</button>
+          <button type="button" data-claim-filter="faltante">Falta info</button>
+          <button type="button" data-claim-filter="evidencia">Datos / evidencia</button>
+        </div>
+        <div class="claim-list">
+          {% for claim in ctx.claims %}
+            {% set cat = (claim.category or '')|lower %}
+            {% if 'pregunta' in cat or 'desconocido' in cat or 'falta' in cat or 'missing' in cat or 'unknown' in cat %}
+              {% set bucket = 'faltante' %}
+            {% elif 'supuesto' in cat or 'inferencia' in cat or 'hipotesis' in cat or 'hipótesis' in cat or 'hypothesis' in cat %}
+              {% set bucket = 'supuesto' %}
+            {% elif 'evidencia' in cat or 'documentado' in cat or 'dato' in cat or cat == 'evidence' %}
+              {% set bucket = 'evidencia' %}
+            {% else %}
+              {% set bucket = 'afirmacion' %}
+            {% endif %}
+            <article data-claim-category="{{ cat }}" data-claim-bucket="{{ bucket }}">
+              <span>{{ claim.category }}</span>
+              <strong>{{ claim.element }}</strong>
+              <p>{{ claim.claim }}</p>
+              {% if claim.why %}<small>{{ claim.why }}</small>{% endif %}
+              <small class="claim-provenance">Fuente: {{ claim.source or 'sin fuente' }} · Fecha: {{ claim.date or 'sin fecha' }} · IA: {{ claim.generated_by or 'sin dato' }} · Versión: {{ claim.version or 'actual' }}</small>
+            </article>
+          {% else %}
+            <p>No hay afirmaciones clasificadas todavía.</p>
+          {% endfor %}
+        </div>
+        <p class="claim-empty" data-claim-empty hidden>No hay elementos para este filtro.</p>
+      </section>
+
+      <section class="tab-panel" id="tab-fuerzas">
+        <div class="panel-head">
+          <div><p class="eyebrow">Potencial de situación</p><h2>Planos, fuerzas e intereses</h2></div>
+          <form action="{{ url_for('generate_layers_route', sid=s.id) }}" method="post" class="inline-action-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="ghost-button strong-button">Recorrer planos de IA</button>
+          </form>
+        </div>
+        {% set plane_entries = ctx.entries|selectattr('plane_results', 'defined')|list %}
+        {% if plane_entries %}{% set latest_planes = plane_entries[-1].plane_results %}<p class="flow-notice" role="status">Último recorrido: {{ latest_planes.completed|length }} plano(s) desarrollado(s).{% if latest_planes.failed %} No se pudieron completar: {{ latest_planes.failed|join(', ') }}. Las lecturas anteriores se conservan.{% endif %}</p>{% endif %}
+        <article class="context-reading"><small>Planos estratégicos</small><p>Un plano es una forma de leer la situación. La persona elige o propone planos; las IA los recorren, miran cómo se mueven las fuerzas, dónde se cruzan, qué intereses aparecen y qué recursos pueden aprovecharse.</p></article>
+
+        <form action="{{ url_for('update_planes_route', sid=s.id) }}" method="post" class="plane-config"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <div class="plane-config-head">
+            <div><h3>Planos activos y posibles</h3>{% if processing_entries %}<p role="status">Recorrido en curso. Podés consultar el avance al inicio de la página.</p>{% endif %}{% if not plane_options|selectattr("selected")|list %}<p>Seleccioná al menos un plano para recorrer con IA.</p>{% endif %}<p>Primero aparecen los planos elegidos o sugeridos para este problema. Después, los planos disponibles para sumar si abren una lectura útil.</p></div>
+            <div class="plane-actions"><button type="submit" name="save_only" value="1" class="ghost-button">Guardar</button><button type="submit" name="run_ai" value="1" class="strong-button">Guardar y recorrer con IA</button></div>
+          </div>
+          {% set selected_planes = plane_options|selectattr('selected')|list %}
+          {% set alternative_planes = plane_options|rejectattr('selected')|list %}
+          {% if selected_planes %}
+            <h4 class="plane-section-title primary-plane-title">Planos elegidos para recorrer ahora</h4>
+            <div class="plane-option-grid chosen-plane-grid">
+              {% for opt in selected_planes %}
+                <article class="plane-option selected">
+                  <label class="plane-check"><input type="checkbox" name="selected_layers" value="{{ opt.layer }}" checked><span>{{ opt.label }}</span>{% if opt.suggested %}<em>Sugerido</em>{% endif %}</label>
+                  <input type="hidden" name="label__{{ opt.layer }}" value="{{ opt.label }}">
+                  <input name="force__{{ opt.layer }}" value="{{ opt.force }}" placeholder="Fuerza que se mueve en este plano">
+                  <textarea name="interest__{{ opt.layer }}" placeholder="Interés propio frente a esta fuerza">{{ opt.interest }}</textarea>
+                  <textarea name="alternatives__{{ opt.layer }}" placeholder="Alternativas o intereses nuevos a explorar">{{ opt.alternatives }}</textarea>
+                  <textarea name="notes__{{ opt.layer }}" placeholder="Dato, intuición, documento o pregunta de partida">{{ opt.notes }}</textarea>
+                  {% if opt.suggested and opt.suggestion_reason %}<small>{{ opt.suggestion_reason }}</small>{% endif %}{% if opt.existing %}<small>Ya hay lectura IA para este plano.</small>{% endif %}
+                </article>
+              {% endfor %}
+            </div>
+          {% endif %}
+          {% if alternative_planes %}
+            <h4 class="plane-section-title secondary-plane-title">Planos posibles de agregar</h4>
+            <p class="plane-section-note">No están activos todavía. Marcá solo los que quieras incorporar al próximo recorrido de IA.</p>
+            <div class="plane-option-grid alternative-plane-grid">
+              {% for opt in alternative_planes %}
+                <article class="plane-option">
+                  <label class="plane-check"><input type="checkbox" name="selected_layers" value="{{ opt.layer }}"><span>{{ opt.label }}</span>{% if opt.suggested %}<em>Sugerido</em>{% endif %}</label>
+                  <input type="hidden" name="label__{{ opt.layer }}" value="{{ opt.label }}">
+                  <input name="force__{{ opt.layer }}" value="{{ opt.force }}" placeholder="Fuerza que se mueve en este plano">
+                  <textarea name="interest__{{ opt.layer }}" placeholder="Interés propio frente a esta fuerza">{{ opt.interest }}</textarea>
+                  <textarea name="alternatives__{{ opt.layer }}" placeholder="Alternativas o intereses nuevos a explorar">{{ opt.alternatives }}</textarea>
+                  <textarea name="notes__{{ opt.layer }}" placeholder="Dato, intuición, documento o pregunta de partida">{{ opt.notes }}</textarea>
+                  {% if opt.suggested and opt.suggestion_reason %}<small>{{ opt.suggestion_reason }}</small>{% endif %}{% if opt.existing %}<small>Ya hay lectura IA para este plano.</small>{% endif %}
+                </article>
+              {% endfor %}
+            </div>
+          {% endif %}
+          <article class="plane-custom">
+            <h3>Proponer un plano nuevo</h3>
+            <div class="plane-custom-grid">
+              <input name="custom_plane_label" placeholder="Ej: género y poder, tecnología, clima interno">
+              <input name="custom_force" placeholder="Fuerza que se mueve ahí">
+              <textarea name="custom_interest" placeholder="Interés que quisieras cuidar o aprovechar"></textarea>
+              <textarea name="custom_alternatives" placeholder="Alternativas, hipótesis o caminos posibles"></textarea>
+              <textarea name="custom_notes" placeholder="Qué habría que investigar o confirmar"></textarea>
+            </div>
+          </article>
+        </form>
+
+        <div class="force-grid context-force-grid">
+          {% for force in ctx.forces %}
+            <article class="force-card">
+              <header><small>{{ force.plane or force.layer }}</small><h2>{{ force.force or force.label or force.layer }}</h2></header>
+              {% if force.manifestations %}<h3>Manifestaciones</h3><ul>{% for item in force.manifestations[:4] %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+              {% if force.interest %}<p><strong>Interés propio:</strong> {{ force.interest }}</p>{% endif %}
+              {% if force.conditions_to_develop %}<h3>Condiciones</h3><ul>{% for item in force.conditions_to_develop[:4] %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+              {% if force.leverage %}<h3>Aprovechamiento</h3><p>{{ force.leverage }}</p>{% endif %}
+              {% if force.question %}<p class="force-question">{{ force.question }}</p>{% endif %}
+              {% if force.research_focus %}<h3>Investigar</h3><p>{{ force.research_focus }}</p>{% endif %}
+              {% if force.research_questions %}<h3>Preguntas</h3><ul>{% for q in force.research_questions[:4] %}<li>{{ q if q is string else q.label }}</li>{% endfor %}</ul>{% endif %}
+              {% if force.ai_tools %}<h3>IA puede ayudar a</h3><ul>{% for tool in force.ai_tools[:3] %}<li>{{ tool if tool is string else tool.label }}</li>{% endfor %}</ul>{% endif %}
+            </article>
+          {% else %}
+            <p>No hay fuerzas ordenadas todavía.</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="tab-panel" id="tab-movimientos">
+        <div class="panel-head"><div><p class="eyebrow">Desarrollo y aprovechamiento</p><h2>Movimientos mínimos</h2></div></div>
+        <div class="movement-list">
+          {% for move in ctx.movements %}
+            <article>
+              <strong>{{ move.label if move is mapping else move }}</strong>
+              {% if move.purpose %}<p>{{ move.purpose }}</p>{% elif move.description %}<p>{{ move.description }}</p>{% endif %}
+              {% if move.information_generated %}<small>Genera: {{ move.information_generated }}</small>{% endif %}
+              {% if move.cost_score or move.time_score or move.risk_score or move.reversibility_score %}
+                <div class="move-metrics">
+                  {% if move.cost_score %}<span>Costo {{ move.cost_score }}/5</span>{% endif %}
+                  {% if move.time_score %}<span>Tiempo {{ move.time_score }}/5</span>{% endif %}
+                  {% if move.risk_score %}<span>Riesgo {{ move.risk_score }}/5</span>{% endif %}
+                  {% if move.reversibility_score %}<span>Reversibilidad {{ move.reversibility_score }}/5</span>{% endif %}
+                </div>
+              {% endif %}
+            </article>
+          {% else %}
+            <p>Todavía no hay movimientos mínimos. La situación puede pedir más relato o investigación.</p>
+          {% endfor %}
+        </div>
+
+        {% if ctx.movement_readings %}
+          <section class="movement-contrast">
+            <h3>Doble lectura de los movimientos</h3>
+            <div class="movement-contrast-grid">
+              {% for item in ctx.movement_readings %}
+                <article>
+                  <strong>{{ item.label }}</strong>
+                  <div><small>Plan / control</small><p>{{ item.western }}</p></div>
+                  <div><small>Potencial / condiciones</small><p>{{ item.potential }}</p></div>
+                </article>
+              {% endfor %}
+            </div>
+          </section>
+        {% endif %}        {% if ctx.thresholds %}
+          <h3>Umbrales para intervención preparada</h3>
+          <div class="threshold-list">
+            {% for item in ctx.thresholds %}
+              <article><strong>{{ item.label if item is mapping else item }}</strong>{% if item is mapping %}<p>{{ item.threshold or item.description }}</p>{% endif %}</article>
+            {% endfor %}
+          </div>
+        {% endif %}
+        <h3>Preguntas de investigación</h3>
+        <ul class="research-list">{% for q in ctx.research_questions[:8] %}<li>{{ q if q is string else q.label }}</li>{% else %}<li>Sin preguntas registradas todavía.</li>{% endfor %}</ul>
+      </section>
+
+      <section class="tab-panel" id="tab-memoria">
+        <div class="panel-head"><div><p class="eyebrow">Memoria de continuidad</p><h2>Qué retomar sin releer todo</h2></div><a class="ghost-link" href="{{ url_for('graph_view', sid=s.id) }}">Abrir mapa</a></div>
+        <div class="memory-brief">
+          <article><small>Último relato</small><p>{{ ctx.memory_summary.latest_entry or 'Todavía no hay una entrada reciente para resumir.' }}</p></article>
+          <article><small>Próximo hilo</small><p>{{ ctx.memory_summary.next_move or 'Registrar una conversación, documento o cambio concreto.' }}</p></article>
+        </div>
+
+
+        {% if ctx.memory_evolution %}
+          <section class="memory-evolution">
+            {% for item in ctx.memory_evolution %}
+              <article>
+                <small>{{ item.label }}</small>
+                <strong>{{ item.value }}</strong>
+                <p>{{ item.text }}</p>
+              </article>
+            {% endfor %}
+          </section>
+        {% endif %}
+        <div class="memory-columns">
+          <section>
+            <h3>Queda establecido</h3>
+            <div class="memory-list compact-memory-list">
+              {% for c in ctx.memory_summary.established %}
+                <article>
+                  <strong>{{ c.source }} → {{ c.target }}</strong>
+                  <span>{{ c.family }} · {{ c.relation }}</span>
+                  <p>{{ c.description }}</p>
+                  <small>{{ c.trace.category }} · confianza {{ c.trace.confidence }}</small>
+                </article>
+              {% else %}
+                <p>No hay relaciones suficientemente asentadas todavía.</p>
+              {% endfor %}
+            </div>
+          </section>
+
+          <section>
+            <h3>Hay que verificar</h3>
+            <div class="memory-list compact-memory-list">
+              {% for c in ctx.memory_summary.to_verify %}
+                <article>
+                  <strong>{{ c.source }} → {{ c.target }}</strong>
+                  <span>{{ c.family }} · {{ c.relation }}</span>
+                  <p>{{ c.description }}</p>
+                  <small>{{ c.trace.category }} · confianza {{ c.trace.confidence }}</small>
+                </article>
+              {% else %}
+                {% for claim in ctx.memory_summary.open_claims %}
+                  <article>
+                    <strong>{{ claim.element }}</strong>
+                    <span>{{ claim.category }}</span>
+                    <p>{{ claim.claim }}</p>
+                  </article>
+                {% else %}
+                  <p>No hay pendientes críticos registrados.</p>
+                {% endfor %}
+              {% endfor %}
+            </div>
+          </section>
+        </div>
+
+        <section class="memory-crossings">
+          <div class="memory-section-head">
+            <h3>El mismo actor en varios planos</h3>
+            <p>Un actor no deberia quedar aislado en una capa: la memoria muestra desde que planos vuelve a aparecer y que lectura abre cada cruce.</p>
+          </div>
+          <div class="memory-crossing-grid">
+            {% for item in ctx.memory_summary.crossings %}
+              <article>
+                <strong>{{ item.actor }}</strong>
+                <span>{{ item.plane }}</span>
+                <p>{{ item.reason }}</p>
+              </article>
+            {% else %}
+              <p>Todavía no hay cruces actor-plano para mostrar.</p>
+            {% endfor %}
+          </div>
+        </section>
+      </section>
+
+      <section class="tab-panel" id="tab-exportar">
+        <div class="panel-head"><div><p class="eyebrow">Llevar a otra IA</p><h2>Descargar contexto reutilizable</h2></div></div>
+        <div class="export-grid">
+          <a href="{{ url_for('export_context_markdown', sid=s.id) }}">Descargar contexto completo (.md)</a>
+          <a href="{{ url_for('export_context_markdown', sid=s.id, modo='brief') }}">Descargar versión breve (.md)</a>
+          <a href="{{ url_for('export_context_json', sid=s.id) }}">Descargar datos estructurados (.json)</a>
+          <a href="{{ url_for('export_context_markdown', sid=s.id, anonimizar='si') }}">Descargar completo anonimizado (.md)</a>
+          <a href="{{ url_for('export_context_json', sid=s.id, anonimizar='si') }}">Descargar datos anonimizados (.json)</a>
+        </div>
+        <article class="context-reading"><small>Sobre "anonimizado"</small><p>La versión anonimizada reemplaza emails, teléfonos, CUIT/CUIL y DNI detectables por patrón. No detecta nombres propios, direcciones ni instituciones: revisá el documento a mano antes de compartirlo fuera de tu entorno.</p></article>
+        <article class="context-reading"><small>Diferencia clave</small><p>El prompt es la instrucción. El contexto es la memoria organizada: relato, nodos, relaciones, afirmaciones, fuerzas, recursos, preguntas y movimientos.</p></article>
+      </section>
+    </section>
+    </details>
+    {% for category, message in get_flashed_messages(with_categories=true) %}<p role="alert">{{ message }}</p>{% endfor %}
+    <details class="flow-details"><summary>Borrar esta situación</summary><p>Lo que otra persona ya haya descargado o copiado no se borra. Elimina el relato, el mapa y las lecturas. No se puede deshacer desde la aplicación; las copias de seguridad anteriores pueden conservarla. Lo que hayas compartido con un equipo se retira desde el equipo.</p><form method="post" action="{{ url_for('delete_situation_route', sid=s.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><label>Escribí BORRAR <input name="confirmar" required></label><button type="submit">Borrar situación</button></form></details>
+  </main>
+
+  {% if processing_entries %}<script src="{{ url_for('static', filename='processing-status.js') }}?v=20261026" defer></script>{% endif %}
+  <script>const GRAPH={{ graph|tojson }}; const UPDATE_NODE_BASE="{{ url_for('update_node', sid=s.id, node_id='NODE_ID') }}";</script>
+  <script src="{{ url_for('static', filename='voice.js') }}?v=context-product-20260803-1"></script>
+  <script src="{{ url_for('static', filename='reading-navigation.js') }}?v=20261027-planes"></script>
+  <script>
+    function revealHistoryEntry() {
+      if (!location.hash.startsWith('#entry-')) return;
+      const entry = document.getElementById(location.hash.slice(1));
+      if (!entry || !entry.closest('#historial')) return;
+      document.getElementById('historial').open = true;
+      entry.scrollIntoView({block:'start'});
+    }
+    window.addEventListener('hashchange', revealHistoryEntry);
+    revealHistoryEntry();
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-tab]').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+    const claimFilters = document.querySelector('[data-claim-filters]');
+    if (claimFilters) {
+      const claimCards = Array.from(document.querySelectorAll('[data-claim-bucket]'));
+      const empty = document.querySelector('[data-claim-empty]');
+      claimFilters.querySelectorAll('[data-claim-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const selected = btn.dataset.claimFilter;
+          claimFilters.querySelectorAll('[data-claim-filter]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          let visible = 0;
+          claimCards.forEach(card => {
+            const show = selected === 'all' || card.dataset.claimBucket === selected;
+            card.hidden = !show;
+            if (show) visible += 1;
+          });
+          if (empty) empty.hidden = visible > 0;
+        });
+      });
+    }
+  </script>
+  <script>(function(){document.querySelectorAll('#voiceForm, #human-reviews form').forEach(function(f){f.addEventListener('submit',function(){var b=f.querySelector('button[type="submit"], button:not([type])');if(!b||b.disabled)return;setTimeout(function(){b.disabled=true;b.textContent='Guardando…';},0);});});})();</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+

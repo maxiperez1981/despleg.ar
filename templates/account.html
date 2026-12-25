@@ -1,0 +1,10 @@
+{% extends "_shell.html" %}
+{% block title %}Mi cuenta · despleg.ar{% endblock %}
+{% block content %}
+<h1>Mi cuenta</h1><p>Ingresaste como <strong>{{ current_user.username }}</strong>.</p>
+<section class="team-card"><h2>Cambiar contraseña</h2>
+<form method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+<label>Contraseña actual <input name="actual" type="password" required autocomplete="current-password"></label>
+<label>Nueva (mínimo {{ minimum }} caracteres) <input name="nueva" type="password" required minlength="{{ minimum }}" autocomplete="new-password"></label>
+<button type="submit">Cambiar</button></form></section>
+{% endblock %}

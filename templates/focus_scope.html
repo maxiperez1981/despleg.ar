@@ -1,0 +1,86 @@
+{% set record = focus.record %}
+<section class="focus-scope" id="amplitud-enfoque" aria-labelledby="focus-scope-heading">
+  <div class="focus-scope-head">
+    <div><p class="eyebrow">Antes de pedirle algo a la IA</p><h2 id="focus-scope-heading">¿Qué amplitud de enfoque merece este problema?</h2></div>
+    {% if record %}<span class="focus-scope-badge">{{ focus.amplitudes[record.amplitude] }}</span>{% endif %}
+  </div>
+  {% if record %}
+    <div class="focus-scope-record">
+      <ul class="focus-scope-criteria">{% for c in record.criteria %}<li><strong>{{ c.label }}</strong>{% if c.note %}: {{ c.note }}{% endif %}</li>{% endfor %}</ul>
+      <p><small>Por qué estos criterios</small>{{ record.criteria_reason }}</p>
+      {% if record.left_out %}<p><small>Qué queda afuera</small>{{ record.left_out }}</p>{% endif %}
+      {% if record.change_reason %}<p><small>{% if record.supersedes %}Razón del último cambio{% else %}Por qué este caso cambia los criterios que venías usando{% endif %}</small>{{ record.change_reason }}</p>{% endif %}
+      <p class="focus-scope-meta">Registrado el {{ record.created_at[:10] }}. Es tu decisión: la herramienta no puntúa ni pondera los criterios.</p>
+    </div>
+    {% if record.amplitude == 'estrecho' %}
+      <p class="flow-notice">Con un enfoque estrecho puede alcanzar una consulta simple a la IA, sin armar contexto acá. Si aparece algo que cambie la decisión, revisala y dejá la razón.</p>
+    {% else %}
+      <p class="focus-scope-hint">Abrir el enfoque se nota en el contexto: sumá dimensiones al relato (más actores, fuerzas, consecuencias, la mirada de terceros) y contrastá lecturas. Abrir es más fácil que validar: lo que aparezca necesita revisión.</p>
+    {% endif %}
+    {% set cr = focus.criteria_reading %}
+    <div class="focus-criteria-reading" id="lectura-criterios">
+      <h3>Según tus criterios</h3>
+      {% if cr.reading and cr.reading.ok %}
+        <p class="focus-scope-meta">{{ cr.note }} Generada el {{ cr.reading.created_at[:10] }}.</p>
+        {% if cr.stale %}<p class="flow-notice">{{ cr.stale }} Volvé a leer para actualizarla.</p>{% endif %}
+        <div class="focus-criteria-items">
+          {% for item in cr.reading['items'] %}
+            <article><h4>{{ item.label }}</h4><p><small>Lo que dice el contexto</small>{{ item.dice or 'El contexto todavía no dice nada sobre este criterio.' }}</p><p><small>Lo que falta saber</small>{{ item.falta or '—' }}</p></article>
+          {% endfor %}
+        </div>
+        {% if cr.reading.queda_afuera %}<p class="focus-criteria-left"><small>Lo que este ordenamiento deja afuera</small>{{ cr.reading.queda_afuera }}</p>{% endif %}
+      {% elif cr.reading %}
+        <p class="flow-notice">No se pudo ordenar el contexto según tus criterios. Probá de nuevo en un momento.</p>
+      {% else %}
+        <p class="focus-scope-meta">Al preparar o actualizar la lectura, una IA ordena lo que dice el contexto sobre cada criterio y qué falta saber, sin ponderarlos ni decidir. También podés pedirlo ahora.</p>
+      {% endif %}
+      {% if cr.busy %}
+        <p class="focus-scope-meta">Hay un análisis en curso; al terminar se vuelve a leer según tus criterios.</p>
+      {% else %}
+        <form method="post" action="{{ url_for('criteria_reading_route', sid=s.id) }}" class="focus-criteria-run"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit">{% if cr.reading %}Volver a leer según estos criterios{% else %}Leer el contexto según estos criterios{% endif %}</button></form>
+      {% endif %}
+    </div>
+  {% else %}
+    <p class="focus-scope-intro">Es opcional y conviene decidirlo antes de preparar la lectura. Si el error es barato y se puede corregir, alcanza una consulta simple y quizás no haga falta armar contexto acá. Si sale caro, no se puede deshacer o lo paga otra persona, conviene abrir más el enfoque. despleg.ar ayuda a abrirlo cuando el problema lo merece; también se puede abrir sin la herramienta.</p>
+  {% endif %}
+  <details class="flow-details focus-scope-form-wrap" {% if not record and ctx.reading.status == 'no_iniciada' %}open{% endif %}>
+    <summary>{% if record %}Revisar la amplitud o los criterios{% else %}Registrar la amplitud de enfoque{% endif %}</summary>
+    {% if not record and focus.standing %}<p class="focus-scope-standing">Venís usando estos criterios desde «{{ focus.standing.situation_title }}» ({{ focus.standing.created_at[:10] }}).{% if focus.standing.criteria_reason %} Allí escribiste por qué: «{{ focus.standing.criteria_reason }}». Para este caso, escribí el tuyo.{% endif %} Sostenerlos de un caso a otro permite comparar decisiones parecidas; si los cambiás para este, anotá qué tiene este caso que los parecidos no tienen.</p>{% endif %}
+    <form action="{{ url_for('save_focus_scope_route', sid=s.id) }}" method="post" class="focus-scope-form" data-focus-scope-form data-standing-keys="{{ focus.standing.criteria|map(attribute='key')|join('|') if focus.standing and not record else '' }}">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">{% if record %}<input type="hidden" name="replaces_id" value="{{ record.id }}">{% endif %}
+      <fieldset>
+        <legend>Criterios</legend>
+        <p class="field-help">Elegí con qué criterios lo decidís. Podés anotar cómo se ve cada uno en este caso; cómo los pesás queda en tus manos.</p>
+        {% macro criterion(option) %}<div class="criterion-row"><label class="check"><input type="checkbox" name="criteria" value="{{ option.key }}" {% if option.checked %}checked{% endif %}> {{ option.label }}</label><input type="text" name="nota_{{ option.key }}" value="{{ option.note }}" maxlength="400" placeholder="Cómo se ve en este caso (opcional)" aria-label="Nota sobre: {{ option.label }}"></div>{% endmacro %}
+        {% for option in focus.options|selectattr("base") %}{{ criterion(option) }}{% endfor %}
+        {% set extra_in_use = focus.options|rejectattr("base")|selectattr("checked")|list or focus.custom|selectattr("label")|list %}
+        <details class="focus-scope-more" {% if extra_in_use %}open{% endif %}><summary>Sumar otros criterios (opcional)</summary>
+          {% for option in focus.options|rejectattr("base") %}{{ criterion(option) }}{% endfor %}
+          {% for item in focus.custom %}
+            <div class="criterion-row"><input type="text" name="propio_label_{{ loop.index }}" value="{{ item.label }}" maxlength="120" placeholder="Otro criterio propio (opcional)" aria-label="Criterio propio {{ loop.index }}"><input type="text" name="propio_nota_{{ loop.index }}" value="{{ item.note }}" maxlength="400" placeholder="Cómo se ve en este caso" aria-label="Nota sobre el criterio propio {{ loop.index }}"></div>
+          {% endfor %}
+        </details>
+      </fieldset>
+      <label for="focus-criteria-reason">Por qué estos criterios y no otros</label>
+      <textarea id="focus-criteria-reason" name="criteria_reason" required maxlength="1000" rows="3" placeholder="Por ejemplo: con estos comparo las decisiones parecidas de mi trabajo.">{{ focus.criteria_reason }}</textarea>
+      <fieldset>
+        <legend>Amplitud</legend>
+        {% for key, label in focus.amplitudes.items() %}<label class="check"><input type="radio" name="amplitude" value="{{ key }}" required {% if record and record.amplitude == key %}checked{% endif %}> {{ label }}</label>{% endfor %}
+        <p class="field-help">Estrecho: pocas variables y rápido; alcanza una consulta simple. Amplio: más actores, más consecuencias y otras miradas, y contrastar.</p>
+      </fieldset>
+      <label for="focus-left-out">Qué queda afuera (obligatorio con un enfoque estrecho)</label>
+      <textarea id="focus-left-out" name="left_out" maxlength="600" rows="2" placeholder="Aunque sea en una línea: qué no vas a mirar.">{{ record.left_out if record else '' }}</textarea>
+      {% if record or focus.standing %}
+        <label for="focus-change-reason">{% if record %}Razón del cambio (obligatoria){% else %}Si cambiás los criterios que venías usando: qué tiene este caso que los parecidos no tienen{% endif %}</label>
+        <textarea id="focus-change-reason" name="change_reason" maxlength="600" rows="2" {% if record %}required{% endif %}></textarea>
+      {% endif %}
+      <button>{% if record %}Guardar nueva versión{% else %}Guardar amplitud de enfoque{% endif %}</button>
+    </form>
+  </details>
+  {% if focus.history %}
+    <details class="flow-details focus-scope-history"><summary>Huella de cambios · {{ focus.history|length }} versión(es) anterior(es)</summary>
+      {% for item in focus.history %}<article><small>{{ item.created_at[:10] }} · {{ focus.amplitudes[item.amplitude] }}</small><p>{{ item.criteria|map(attribute='label')|join(' · ') }}</p>{% if item.change_reason %}<p>Razón: {{ item.change_reason }}</p>{% endif %}</article>{% endfor %}
+    </details>
+  {% endif %}
+</section>
+<script>(function(){var form=document.querySelector("[data-focus-scope-form]");if(!form)return;var leftOut=form.querySelector("#focus-left-out");var change=form.querySelector("#focus-change-reason");var standing=(form.dataset.standingKeys||"").split("|").filter(Boolean).sort().join("|");function selected(){var out=[];form.querySelectorAll('input[name="criteria"]:checked').forEach(function(el){out.push(el.value);});for(var i=1;i<=3;i++){var el=form.querySelector('[name="propio_label_'+i+'"]');var value=el?el.value.trim().toLowerCase().replace(/\s+/g," "):"";if(value&&out.indexOf("propio:"+value)<0)out.push("propio:"+value);}return out.sort().join("|");}function sync(){var narrow=form.querySelector('input[name="amplitude"][value="estrecho"]');leftOut.required=!!(narrow&&narrow.checked);if(change&&standing)change.required=selected()!==standing;}form.addEventListener("change",sync);form.addEventListener("input",sync);sync();})();</script>

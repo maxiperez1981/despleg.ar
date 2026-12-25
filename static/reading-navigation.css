@@ -1,0 +1,8 @@
+/* The maturity summary is a full-width block in this reading layout. */
+.reading-screen .advanced-reading > .maturity-panel {
+  position: static;
+  top: auto;
+}
+.reading-screen .tab-panel {
+  scroll-margin-top: 5rem;
+}

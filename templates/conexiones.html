@@ -1,0 +1,65 @@
+{% extends "_shell.html" %}
+{% block title %}Conexiones · despleg.ar{% endblock %}
+{% block content %}
+{% macro token() %}<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% set eq = v.equipo %}
+{% set eid = eq.id if eq else None %}
+{% if eq %}<p><a href="{{ url_for('team_view', eid=eid) }}">← Volver a {{ eq.nombre }}</a> · <a href="{{ url_for('conexiones_mias') }}">Conexiones entre mis situaciones</a></p>
+<h1>Conexiones del equipo «{{ eq.nombre }}»</h1>
+<p class="composer-privacy team-warning" role="note"><strong>Quién ve esto.</strong> Solo aparecen las situaciones que cada autor activó y compartió. Lo compartido con «Todo el equipo» lo ve todo el equipo; lo compartido con «Solo la coordinación» lo ven su autor y la coordinación. Lo que se descarga o se copia no se puede retirar.</p>
+<p class="composer-privacy team-warning" role="note"><strong>Antes de conectar o revisar.</strong> Cada conexión, con tu nombre, tu revisión y tu aclaración, la ven las personas del equipo que puedan ver los dos elementos que une.</p>
+{% if not v.encuadre %}<p class="flow-notice">Hasta que no registres tu encuadre solo ves lo tuyo.</p>{% endif %}
+{% else %}<h1>Conexiones entre mis situaciones</h1>
+<p class="composer-privacy team-warning" role="note"><strong>Quién ve esto.</strong> Solo vos. Aparecen únicamente las situaciones que activaste.</p>
+{% if v.mis_equipos %}<p>Conexiones de equipo: {% for q in v.mis_equipos %}<a href="{{ url_for('conexiones_equipo', eid=q.id) }}">{{ q.nombre }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}{% endif %}
+
+<section class="team-card"><h2>Situaciones que participan · {{ v.casos|length }}</h2>
+{% for cid, caso in v.casos.items() %}<div class="team-item">
+<strong>{% if caso.autor_id == yo %}<a href="{{ url_for('conexiones_caso', sid=cid) }}">{{ caso.nombre }}</a>{% else %}{{ caso.nombre }}{% endif %}</strong> · {{ caso.elementos|length }} elemento(s)
+{% if eq %}<p class="team-meta">Ref. {{ caso.ref }} · Aportó: {{ caso.autor }} · {{ 'todo el equipo' if caso.visibilidad == 'equipo' else 'solo la coordinación' }}{% if caso.sin_confirmar %} · tenés {{ caso.sin_confirmar }} elemento(s) sin compartir{% endif %}</p>
+{% if v.rol == 'coordinacion' and caso.autor_id != yo and caso.visibilidad == 'equipo' %}<form class="team-inline" method="post" action="{{ url_for('conexiones_equipo_restringir', eid=eid, cid=cid) }}">{{ token() }}<button type="submit">Restringir a la coordinación</button></form>{% endif %}{% endif %}
+</div>{% else %}<p>Ninguna todavía. {% if eq %}Abrí una situación tuya, entrá en «Conexiones», activala y compartila con este equipo.{% else %}Abrí una situación, entrá en «Conexiones» y activala.{% endif %}</p>{% endfor %}
+</section>
+
+{% macro tarjeta(x) %}<article class="team-item" id="x{{ x.id }}">
+<h3>{{ tipos[x.tipo] }}</h3>
+<p class="team-meta">{% if x.origen == 'ia' %}<strong>Propuesta de la IA</strong> ({{ x.proveedor }}{% if x.modelo %} · {{ x.modelo }}{% endif %}), pedida por {{ x.autor }}{% else %}Creada por {{ x.autor }}{% endif %} · {{ x.created_at.strftime('%d/%m/%Y') }}</p>
+{% for p in x.partes %}<div class="conexion-parte"><p class="team-text">{{ p.elemento.texto }}{% if p.elemento.detalle %}<br><small>{{ p.elemento.detalle }}</small>{% endif %}</p>
+<p class="team-meta">Caso: {{ p.caso.nombre }} · Aportó: {{ p.autor }} · {{ etiquetas[p.elemento.clase] }}{% if p.elemento.origen == 'ia' %} · texto generado por la IA{% endif %} · Fuente: {{ p.elemento.fuente or 'sin fuente indicada' }}{% if p.cambio %} · <strong>cambió desde que se conectó</strong>{% endif %}</p></div>{% endfor %}
+{% for r in x.revisiones %}<p class="team-meta">{{ r.username }}: «{{ revisiones[r.veredicto] }}»{% if r.nota %} — {{ r.nota }}{% endif %}</p>{% endfor %}
+{% if x.estado != 'desactualizada' and v.encuadre %}<details {% if x.estado == 'propuesta' %}open{% endif %}><summary>Tu revisión</summary>
+<form method="post" action="{{ url_for('conexiones_equipo_revisar', eid=eid, xid=x.id) if eq else url_for('conexiones_revisar', xid=x.id) }}">{{ token() }}
+<label>Qué sabés <select name="veredicto" required><option value="">Elegí</option>{% for k, label in revisiones.items() %}<option value="{{ k }}" {% if x.mi_revision and x.mi_revision.veredicto == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>Aclaración (obligatoria si es incorrecto) <textarea name="nota" maxlength="800" rows="2">{{ x.mi_revision.nota if x.mi_revision else '' }}</textarea></label>
+<button type="submit">Guardar revisión</button></form></details>{% endif %}
+{% if x.puede_borrar %}<small>Borrarla no borra lo que alguien ya haya copiado o descargado.</small> <form class="team-inline" method="post" action="{{ url_for('conexiones_equipo_borrar', eid=eid, xid=x.id) if eq else url_for('conexiones_borrar', xid=x.id) }}">{{ token() }}<button type="submit">Borrar conexión</button></form>{% endif %}
+</article>{% endmacro %}
+
+{% for estado, titulo, nota in [('cuenta', 'Conexiones', ''), ('propuesta', 'Propuestas de la IA sin confirmar', 'No cuentan hasta que una persona las revise.'), ('rechazada', 'Marcadas como incorrectas', 'No cuentan. Se conservan con su aclaración.'), ('desactualizada', 'Desactualizadas', 'Uno de los textos cambió desde que se conectaron. No cuentan.')] %}
+{% set grupo = v.conexiones|selectattr('estado', 'equalto', estado)|list %}
+{% if grupo or estado == 'cuenta' %}<section class="team-card"><h2>{{ titulo }} · {{ grupo|length }}</h2>{% if nota %}<p>{{ nota }}</p>{% endif %}
+{% for x in grupo %}{{ tarjeta(x) }}{% else %}<p>Todavía ninguna.</p>{% endfor %}</section>{% endif %}
+{% endfor %}
+
+{% if v.encuadre and v.repetidos %}<section class="team-card"><h2>El mismo nombre en más de un caso</h2>
+<p>Es una coincidencia de texto, no una conexión. Puede tratarse de cosas distintas: solo cuenta si la confirmás.</p>
+{% for r in v.repetidos %}<form class="team-item" method="post" action="{{ url_for('conexiones_equipo_crear', eid=eid) if eq else url_for('conexiones_crear') }}">{{ token() }}
+<input type="hidden" name="a" value="{{ r.a }}"><input type="hidden" name="b" value="{{ r.b }}"><input type="hidden" name="tipo" value="repite">
+<span>«{{ r.nombre }}» en {{ r.caso_a }} y en {{ r.caso_b }}</span> <button type="submit">Es el mismo: conectar</button></form>{% endfor %}
+</section>{% endif %}
+
+{% if v.encuadre and v.casos|length > 1 %}
+<section class="team-card"><h2>Crear una conexión</h2>
+<form method="post" action="{{ url_for('conexiones_equipo_crear', eid=eid) if eq else url_for('conexiones_crear') }}">{{ token() }}
+{% for lado, rotulo in [('a', 'Elemento de un caso'), ('b', 'Elemento de otro caso')] %}<label>{{ rotulo }} <select name="{{ lado }}" required><option value="">Elegí</option>{% for cid, caso in v.casos.items() %}<optgroup label="{{ caso.nombre }}">{% for e in caso.elementos.values() %}<option value="{{ cid }}|{{ e.clave }}">{{ e.texto|truncate(110) }} [{{ etiquetas[e.clase] }}]</option>{% endfor %}</optgroup>{% endfor %}</select></label>{% endfor %}
+<label>Tipo <select name="tipo" required><option value="">Elegí</option>{% for k, label in tipos.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
+<button type="submit">Conectar</button></form></section>
+
+<section class="team-card"><h2>Proponer conexiones con IA (optativo)</h2>
+<form method="post" action="{{ url_for('conexiones_equipo_proponer', eid=eid) if eq else url_for('conexiones_proponer') }}">{{ token() }}
+<p class="composer-privacy team-warning" role="note"><strong>Antes de pedirlo.</strong> Se envían a un proveedor externo de modelos los elementos que ves en esta página{% if eq %}, incluidos los que otras personas activaron y compartieron{% endif %}. Los casos van identificados como C1, C2…, sin títulos ni nombres de cuenta. El texto va con enmascaramiento parcial: se ocultan correos y algunos formatos de CUIT, DNI y teléfono (no todos), pero no nombres de personas ni de instituciones. Lo que proponga queda rotulado y no cuenta hasta que alguien lo revise.</p>
+<label>Proveedor <select name="proveedor">{% for p in proveedores %}<option value="{{ p }}">{{ p }}</option>{% endfor %}</select></label>
+<label class="team-radio"><input type="checkbox" name="confirmo" value="1" required> Entiendo que estos elementos se envían a ese proveedor.</label>
+<button type="submit">Proponer conexiones</button></form></section>
+{% endif %}
+{% endblock %}

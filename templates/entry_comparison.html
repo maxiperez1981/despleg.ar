@@ -1,0 +1,25 @@
+{% macro comparison_body(change) %}
+  <p class="comparison-source"><strong>Entrada que se procesó:</strong> <a href="#entry-{{ change.entry_id }}">ver en el historial</a></p>
+  <blockquote>{{ change.source_text|source_text_label }}</blockquote>
+  {% if not change.has_previous %}<p>Esta es la primera base registrada para esta lectura.</p>{% endif %}
+  {% if change.fallback_used %}<p class="flow-notice">Parte del análisis usó contenido de respaldo. Revisá estos resultados antes de tomarlos como una interpretación válida.</p>{% endif %}
+  <h4>Qué apareció</h4>
+  <ul>{% for item in change.added %}<li><strong>{{ item.label }}</strong> <small>· {{ item.category }}</small>{% if item.description %}<p>{{ item.description }}</p>{% endif %}</li>{% else %}<li>No se registraron actores, elementos o relaciones nuevos.</li>{% endfor %}</ul>
+  <h4>Qué se modificó</h4>
+  {% for item in change.changed %}<div class="comparison-item"><strong>{{ item.label }}</strong><dl>{% for field in item.fields %}<dt>{{ field.field }}</dt><dd><span>Antes:</span> {{ field.before or 'Sin contenido' }}<br><span>Ahora:</span> {{ field.after or 'Sin contenido' }}</dd>{% endfor %}</dl></div>{% else %}<p>No cambiaron los campos comparados de los actores y relaciones existentes.</p>{% endfor %}
+  {% if change.summary_changed %}<details><summary>{% if change.summary_before %}Comparar la síntesis anterior y la actual{% else %}Ver la primera síntesis{% endif %}</summary>{% if change.summary_before %}<p><strong>Antes:</strong> {{ change.summary_before }}</p>{% endif %}<p><strong>Ahora:</strong> {{ change.summary_after or 'Sin síntesis registrada' }}</p></details>{% endif %}
+  <h4>Qué sigue pendiente</h4>
+  <ul>{% for question in change.pending %}<li>{{ question.text }} <small>· {{ 'Ya estaba pendiente' if question.continued else 'Pregunta nueva' }}</small></li>{% else %}<li>Esta lectura no registró preguntas pendientes. Eso no significa que estén todas resueltas.</li>{% endfor %}</ul>
+  {% if change.removed or change.questions_absent %}<details><summary>Elementos que ya no aparecen</summary><p>Que algo deje de aparecer en la lectura no confirma que se haya resuelto o refutado.</p><ul>{% for item in change.removed %}<li>{{ item.label }} · {{ item.category }}</li>{% endfor %}{% for question in change.questions_absent %}<li>{{ question }} · Pregunta</li>{% endfor %}</ul></details>{% endif %}
+{% endmacro %}
+<section class="entry-comparison" aria-labelledby="comparison-heading">
+  <h3 id="comparison-heading">Qué cambió con el último análisis</h3>
+  <p class="comparison-caption">Comparación de registros de la lectura activa. Un cambio de texto no confirma una corrección de los hechos.</p>
+  {% set changes = ctx.reading.get('entry_comparisons', []) %}
+  {% if changes %}
+    {% set latest_change = changes[-1] %}
+    <p class="comparison-counts">{{ latest_change.added|length }} incorporaciones · {{ latest_change.changed|length }} modificaciones · {{ latest_change.pending|length }} preguntas pendientes</p>
+    <details><summary>Ver cambios y entrada de origen</summary>{{ comparison_body(latest_change) }}</details>
+    {% if changes|length > 1 %}<details><summary>Comparaciones anteriores · {{ changes|length - 1 }}</summary>{% for change in changes[:-1]|reverse %}<details><summary>Análisis del {{ change.created_at[:10] }} · {{ change.added|length }} incorporaciones, {{ change.changed|length }} modificaciones</summary>{{ comparison_body(change) }}</details>{% endfor %}</details>{% endif %}
+  {% else %}<p>La comparación se guardará al procesar tu próximo aporte. Los análisis anteriores no tienen un registro completo del antes y el después.</p>{% endif %}
+</section>

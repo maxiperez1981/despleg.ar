@@ -1,0 +1,71 @@
+{% extends "_shell.html" %}
+{% block title %}Marco institucional · despleg.ar{% endblock %}
+{% block content %}
+{% macro token() %}<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro ruta(accion, hid=none) %}{% if v.equipo %}{{ url_for('marco_equipo_' ~ accion, eid=v.equipo, hid=hid) if hid else url_for('marco_equipo_' ~ accion, eid=v.equipo) }}{% else %}{{ url_for('marco_caso_' ~ accion, sid=v.caso, hid=hid) if hid else url_for('marco_caso_' ~ accion, sid=v.caso) }}{% endif %}{% endmacro %}
+<p><a href="{{ url_for('team_view', eid=v.equipo) if v.equipo else url_for('view', sid=v.caso) }}">← Volver</a> · <a href="{{ url_for('marco_biblioteca') }}">Ver y cargar documentos</a></p>
+<h1>Marco institucional en «{{ v.nombre }}»</h1>
+<p class="composer-privacy team-warning" role="note">La herramienta no verifica que un documento sea auténtico ni que esté vigente. Una <strong>posible tensión</strong> no es un error ni un dictamen: solo señala dos textos para que una persona los mire.
+<br><strong>Quién lo ve:</strong> {% if v.equipo %}las personas del equipo ({{ v.todos }}), cada una según lo que ya puede ver de la base común; lo restringido, solo su autor y la coordinación ({{ v.coordinacion }}).{% else %}solo vos.{% endif %}
+<br><strong>Qué se envía:</strong> nada, salvo que alguien pida propuestas. En ese caso van a un proveedor externo las secciones de los documentos activados que <em>no</em> estén marcados «no enviar» y los textos que se hayan elegido{% if v.equipo %} (los restringidos a la coordinación no){% endif %}. En documentos y textos se ocultan correos y algunos formatos de CUIT, DNI y teléfono (no todos; los nombres propios no).</p>
+
+{% if v.equipo %}<section class="team-card"><h2>{{ 'Encendido para el equipo' if v.encendida else 'Apagado para el equipo' }}</h2>
+{% if v.manda %}<form method="post" action="{{ url_for('marco_funcion', eid=v.equipo) }}">{{ token() }}
+{% if v.encendida %}<input type="hidden" name="accion" value="apagar"><p>Al apagar deja de verse todo lo anotado. Lo que alguien ya haya copiado no se borra.</p><button type="submit">Apagar</button>
+{% else %}<input type="hidden" name="accion" value="encender"><label class="team-radio"><input type="checkbox" name="confirmo" value="1" required> Vi quién lo va a ver y qué se envía.</label><button type="submit">Encender para el equipo</button>{% endif %}</form>
+{% else %}<p>Lo decide la coordinación ({{ v.coordinacion }}).</p>{% endif %}</section>
+{% if v.encendida %}<section class="team-card"><h2>{{ 'Participás' if v.entro else 'No participás' }} en la revisión con IA</h2><p>Participan: {{ v.participan|join(', ') or 'nadie todavía' }}.</p>
+<form method="post" action="{{ url_for('marco_participar', eid=v.equipo) }}">{{ token() }}
+{% if v.entro %}<input type="hidden" name="accion" value="salir"><button type="submit">Dejar de participar</button>
+{% else %}<input type="hidden" name="accion" value="entrar"><label class="team-radio"><input type="checkbox" name="confirmo" value="1" required> Acepto que mis aportes visibles para todo el equipo y mi lectura se envíen a un proveedor externo cuando la coordinación pida la revisión.</label><button type="submit">Sumar lo mío</button>{% endif %}</form></section>{% endif %}{% endif %}
+
+{% if v.encendida %}
+<section class="team-card"><h2>Documentos considerados · {{ v.documentos|length }}</h2>
+{% for d in v.documentos %}<div class="team-item"><a href="{{ url_for('marco_documento', did=d.id) }}"><strong>{{ d.nombre }}</strong> · versión {{ d.version }}</a>{% if d.no_enviar %} · no se envía a proveedores{% endif %}
+{% if d.nueva %}<p class="flow-notice">Hay una versión {{ d.nueva.version }}. Para usarla, activala abajo y desactivá esta.</p>{% endif %}
+{% if v.manda %}<form class="team-inline" method="post" action="{{ ruta('desactivar') }}">{{ token() }}<input type="hidden" name="documento" value="{{ d.id }}"><button type="submit">Desactivar</button></form>{% endif %}</div>
+{% else %}<p>Ninguno. Sin documentos activados no se considera nada.</p>{% endfor %}
+{% if v.manda and v.disponibles %}<form method="post" action="{{ ruta('activar') }}">{{ token() }}<label>Activar un documento <select name="documento">{% for d in v.disponibles %}<option value="{{ d.id }}">{{ d.nombre }} (versión {{ d.version }}){% if d.no_enviar %} · no se envía{% endif %}</option>{% endfor %}</select></label><button type="submit">Activar</button></form>{% endif %}
+</section>
+
+{% if v.documentos %}
+{% for tipo, titulo in [('tension', 'Posibles tensiones'), ('dato', 'Datos tomados de los documentos')] %}
+{% set grupo = v.hallazgos|selectattr('tipo', 'equalto', tipo)|list %}
+<section class="team-card"><h2>{{ titulo }} · {{ grupo|length }}</h2>
+{% for h in grupo %}<article class="team-item" id="{{ h.id }}">
+<h3>{% if tipo == 'tension' %}Posible tensión con {{ h.documento.nombre }} v{{ h.documento.version }}, {{ h.parte.titulo }}{% else %}Dato documentado · {{ h.documento.nombre }} v{{ h.documento.version }}, {{ h.parte.titulo }}{% endif %}</h3>
+<p class="team-meta">{% if h.origen == 'ia' %}<strong>Propuesta de la IA</strong> ({{ h.proveedor }}{% if h.modelo %} · {{ h.modelo }}{% endif %}){% else %}Anotado por una persona{% endif %} · {{ h.created_at.strftime('%d/%m/%Y') }} · {{ {'cuenta': 'cuenta', 'propuesta': 'sin revisar: no cuenta', 'rechazada': 'marcada incorrecta: no cuenta'}[h.estado] }}</p>
+{% if tipo == 'tension' %}<div class="conexion-parte"><p class="team-text">{{ h.texto.texto }}</p><p class="team-meta">{{ h.texto.autor }} · {{ etiquetas.get(h.texto.clase, h.texto.clase) }}</p></div>
+<details><summary>Lo que dice la sección</summary><p class="team-text">{{ h.parte.texto }}</p></details>
+{% else %}<div class="conexion-parte"><p class="team-text">«{{ h.cita }}»</p></div>
+<details><summary>Lo que dice la sección completa</summary><p class="team-text">{{ h.parte.texto }}</p></details>{% endif %}
+{% for r in h.revisiones %}<p class="team-meta">{{ r.autor }}: «{{ revisiones[r.veredicto] }}»{% if r.nota %} — {{ r.nota }}{% endif %}</p>{% endfor %}
+<details><summary>Tu revisión</summary><form method="post" action="{{ ruta('revisar', hid=h.id) }}">{{ token() }}
+<label>Qué sabés <select name="veredicto" required><option value="">Elegí</option>{% for k, label in revisiones.items() %}<option value="{{ k }}" {% if h.mi_revision and h.mi_revision.veredicto == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>Aclaración (obligatoria si es incorrecto) <textarea name="nota" maxlength="800" rows="2">{{ h.mi_revision.nota if h.mi_revision else '' }}</textarea></label><button type="submit">Guardar revisión</button></form></details>
+{% if v.equipo and tipo == 'dato' and h.estado == 'cuenta' and not h.documento.no_enviar %}<form class="team-inline" method="post" action="{{ url_for('marco_sumar', eid=v.equipo, hid=h.id) }}">{{ token() }}<button type="submit">Sumar a la base común (visible para todo el equipo)</button></form>{% endif %}
+{% if h.puede_borrar %}<form class="team-inline" method="post" action="{{ ruta('borrar', hid=h.id) }}">{{ token() }}<button type="submit">Borrar</button></form>{% endif %}
+</article>{% else %}<p>Nada todavía.</p>{% endfor %}</section>
+{% endfor %}
+
+<section class="team-card"><details><summary>Anotar a mano</summary>
+<form method="post" action="{{ ruta('anotar') }}">{{ token() }}<input type="hidden" name="tipo" value="tension">
+<h3>Posible tensión</h3>
+<label>Texto <select name="item" required><option value="">Elegí</option>{% for k, t in v.textos.items() %}<option value="{{ k }}">{{ t.texto|truncate(100) }} ({{ t.autor }})</option>{% endfor %}</select></label>
+<label>Sección <select name="seccion" required><option value="">Elegí</option>{% for d in v.documentos %}<optgroup label="{{ d.nombre }} v{{ d.version }}">{% for s in d.secciones %}<option value="{{ d.id }}:{{ s.n }}">{{ s.titulo }}</option>{% endfor %}</optgroup>{% endfor %}</select></label>
+<button type="submit">Anotar tensión</button></form>
+<form method="post" action="{{ ruta('anotar') }}">{{ token() }}<input type="hidden" name="tipo" value="dato">
+<h3>Dato del documento</h3>
+<label>Sección <select name="seccion" required><option value="">Elegí</option>{% for d in v.documentos %}<optgroup label="{{ d.nombre }} v{{ d.version }}">{% for s in d.secciones %}<option value="{{ d.id }}:{{ s.n }}">{{ s.titulo }}</option>{% endfor %}</optgroup>{% endfor %}</select></label>
+<label>Cita textual: oraciones completas copiadas de esa sección <textarea name="cita" required maxlength="600" rows="3"></textarea></label>
+<button type="submit">Anotar dato</button></form></details></section>
+
+{% if v.manda %}<section class="team-card"><h2>Pedir propuestas a la IA (optativo)</h2>
+<form method="post" action="{{ ruta('proponer') }}">{{ token() }}
+{% if not v.equipo %}<fieldset><legend>Qué textos tuyos se envían (ninguno viene marcado; solo sale lo que marques)</legend>
+{% for k, t in v.textos.items() %}<label class="team-radio"><input type="checkbox" name="enviar" value="{{ k }}"> <span>{{ t.texto }} <small>({{ t.autor }})</small></span></label>{% endfor %}</fieldset>{% endif %}
+<label>Proveedor <select name="proveedor">{% for p in proveedores %}<option value="{{ p }}">{{ p }}</option>{% endfor %}</select></label>
+<label class="team-radio"><input type="checkbox" name="confirmo" value="1" required> Entiendo que {{ 'los aportes de quienes participan' if v.equipo else 'los textos marcados' }} y las secciones que se pueden enviar van a ese proveedor externo.</label>
+<button type="submit">Pedir propuestas</button></form></section>{% endif %}
+{% endif %}{% endif %}
+{% endblock %}

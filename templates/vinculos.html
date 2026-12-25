@@ -1,0 +1,49 @@
+{% extends "_shell.html" %}
+{% block title %}Vínculos propuestos · despleg.ar{% endblock %}
+{% block content %}
+{% macro token() %}<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% set eid = v.equipo.id %}
+<p><a href="{{ url_for('team_view', eid=eid) }}">← Volver a {{ v.equipo.nombre }}</a></p>
+<h1>Vínculos propuestos por IA</h1>
+<p>La IA puede proponer que algo que planteó una persona se conecta con algo que planteó otra. No fusiona, no resume, no arma consenso y no dice quién tiene razón.</p>
+<p class="composer-privacy team-warning" role="note"><strong>Quién lo va a ver y qué se envía.</strong> Cada propuesta la ven las personas del equipo ({{ v.todos }}) que puedan ver los dos textos: si alguno está restringido, solo su autor y la coordinación ({{ v.coordinacion }}). Al pedir propuestas, <strong>los aportes de la base común (incluidos los restringidos) y las lecturas publicadas de quienes participan se envían a un proveedor externo de modelos</strong>, con las personas como «integrante 1, 2…» y con correos ocultos, además de algunos formatos de CUIT, DNI y teléfono (no todos). Los nombres de terceros y de instituciones no se ocultan. Los encuadres privados nunca se envían.</p>
+
+<section class="team-card"><h2>{{ 'Encendido para el equipo' if v.habilitada else 'Apagado para el equipo' }}</h2>
+{% if v.rol == 'coordinacion' %}<form method="post" action="{{ url_for('vinculos_funcion', eid=eid) }}">{{ token() }}
+{% if v.habilitada %}<input type="hidden" name="accion" value="apagar"><p>Al apagar, las propuestas dejan de verse. Lo que alguien ya haya copiado no se borra.</p><button type="submit">Apagar</button>
+{% else %}<input type="hidden" name="accion" value="encender"><label class="team-radio"><input type="checkbox" name="confirmo" value="1" required> Vi quién lo va a ver y qué se envía.</label><button type="submit">Encender para el equipo</button>{% endif %}</form>
+{% else %}<p>Lo decide la coordinación ({{ v.coordinacion }}).</p>{% endif %}
+</section>
+
+{% if v.habilitada or v.entro %}<section class="team-card"><h2>{{ 'Participás' if v.entro else 'No participás' }}</h2>
+<p>Vos sos <strong>{{ v.soy }}</strong>. Participan: {{ v.participan|join(', ') or 'nadie todavía' }}.</p>
+<form method="post" action="{{ url_for('vinculos_participar', eid=eid) }}">{{ token() }}
+{% if v.entro %}<input type="hidden" name="accion" value="salir"><p>Al salir se borran las propuestas que usan lo tuyo. Lo que alguien ya haya copiado no se borra.</p><button type="submit">Dejar de participar</button>
+{% else %}<input type="hidden" name="accion" value="entrar"><label class="team-radio"><input type="checkbox" name="confirmo" value="1" required> Acepto que mis aportes (también los restringidos a la coordinación) y mi lectura se envíen a un proveedor externo cuando se pidan propuestas.</label><button type="submit">Sumar lo mío</button>{% endif %}</form>
+</section>{% endif %}
+
+{% if v.habilitada and v.faltan %}<p class="flow-notice">Faltan {{ v.faltan }} lectura(s) por publicar. Las propuestas aparecen recién cuando cada integrante publicó la suya.</p>{% endif %}
+
+{% if v.habilitada and not v.faltan %}
+{% if v.rol == 'coordinacion' %}<section class="team-card"><h2>Pedir propuestas</h2>
+<form method="post" action="{{ url_for('vinculos_proponer', eid=eid) }}">{{ token() }}
+<label>Proveedor <select name="proveedor">{% for p in proveedores %}<option value="{{ p }}">{{ p }}</option>{% endfor %}</select></label>
+<button type="submit">Pedir propuestas</button></form></section>{% endif %}
+
+{% for estado, titulo, nota in [('propuesta', 'Propuestas sin revisar', 'No cuentan hasta que una persona las revise.'), ('cuenta', 'Confirmadas por alguien del equipo', 'Confirmado significa que una persona lo sostiene, no que esté verificado ni acordado.'), ('rechazada', 'Marcadas como incorrectas', 'No cuentan. Se conservan con su aclaración.')] %}
+{% set grupo = v.vinculos|selectattr('estado', 'equalto', estado)|list %}
+<section class="team-card"><h2>{{ titulo }} · {{ grupo|length }}</h2><p>{{ nota }}</p>
+{% for x in grupo %}<article class="team-item" id="{{ x.id }}">
+<h3>{{ tipos[x.tipo] }}</h3>
+<p class="team-meta"><strong>Propuesta de la IA</strong> ({{ x.proveedor }}{% if x.modelo %} · {{ x.modelo }}{% endif %}) · {{ x.created_at.strftime('%d/%m/%Y') }}</p>
+{% for p in x.partes %}<div class="conexion-parte"><p class="team-text">{{ p.texto }}</p>
+<p class="team-meta">{{ p.autor }} · {{ p.clase }}{% if p.fuente %} · Fuente indicada (sin verificar): {{ p.fuente }}{% endif %}{% if p.visibilidad == 'coordinacion' %} · restringido a la coordinación{% endif %}</p></div>{% endfor %}
+{% for r in x.revisiones %}<p class="team-meta">{{ r.autor }}: «{{ revisiones[r.veredicto] }}»{% if r.nota %} — {{ r.nota }}{% endif %}</p>{% endfor %}
+<details><summary>Tu revisión</summary><form method="post" action="{{ url_for('vinculos_revisar', eid=eid, vid=x.id) }}">{{ token() }}
+<label>Qué sabés <select name="veredicto" required><option value="">Elegí</option>{% for k, label in revisiones.items() %}<option value="{{ k }}" {% if x.mi_revision and x.mi_revision.veredicto == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>Aclaración (obligatoria si es incorrecto; la ve quien vea esta propuesta) <textarea name="nota" maxlength="800" rows="2">{{ x.mi_revision.nota if x.mi_revision else '' }}</textarea></label>
+<button type="submit">Guardar revisión</button></form></details>
+{% if x.puede_borrar %}<form class="team-inline" method="post" action="{{ url_for('vinculos_borrar', eid=eid, vid=x.id) }}">{{ token() }}<button type="submit">Borrar propuesta</button></form>{% endif %}
+</article>{% else %}<p>Ninguna.</p>{% endfor %}</section>{% endfor %}
+{% endif %}
+{% endblock %}

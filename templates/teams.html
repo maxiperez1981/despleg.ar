@@ -1,0 +1,12 @@
+{% extends "_shell.html" %}
+{% block title %}Equipos · despleg.ar{% endblock %}
+{% block content %}
+<h1>Equipos</h1>
+<p>Cada persona registra su encuadre, decide qué comparte y escribe su lectura antes de ver las ajenas. La herramienta llega hasta el contexto común: el acuerdo queda en el equipo. <em>Función experimental, sin evaluación con usuarios.</em></p>
+{% for team in teams %}<a class="team-card team-link" href="{{ url_for('team_view', eid=team.id) }}"><strong>{{ team.nombre }}</strong><span>{{ team.tema }}</span><small>{{ 'Coordinás' if team.rol == 'coordinacion' else 'Participás' }}</small></a>{% else %}<p>Todavía no integrás ningún equipo.</p>{% endfor %}
+<section class="team-card"><h2>Crear un equipo</h2><p>Quien lo crea queda en la coordinación, visible para todo el equipo.</p>
+<form method="post" action="{{ url_for('team_create') }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+<label>Nombre <input name="nombre" required maxlength="120"></label>
+<label>Qué situación van a mirar (lo ven todos) <textarea name="tema" required maxlength="600" rows="3"></textarea></label>
+<button type="submit">Crear equipo</button></form></section>
+{% endblock %}

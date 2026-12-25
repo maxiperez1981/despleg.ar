@@ -1,0 +1,5 @@
+.reading-screen .entry-comparison{border-top:1px solid var(--line);margin-top:24px;padding-top:20px;font-size:.88rem;line-height:1.65;overflow-wrap:anywhere}
+.entry-comparison h3{font-size:1rem;margin:0 0 8px}.entry-comparison h4{font-size:.9rem;margin:24px 0 8px}.entry-comparison .comparison-caption{font-size:.78rem;color:var(--muted)}
+.entry-comparison .comparison-counts{color:var(--teal);font-weight:650}.entry-comparison details{margin:14px 0}.entry-comparison summary{cursor:pointer;font-weight:600;padding:8px 0;min-height:44px}.entry-comparison blockquote{margin:12px 0;padding:12px 16px;border-left:3px solid var(--line);background:var(--surface-2);white-space:pre-wrap}
+.entry-comparison ul{padding-left:20px}.entry-comparison li{margin-bottom:10px}.entry-comparison li p{margin:4px 0}.comparison-item{border-bottom:1px solid var(--line);padding:12px 0}.comparison-item dt{font-size:.78rem;color:var(--muted);margin-top:8px}.comparison-item dd{margin:4px 0;white-space:pre-wrap}.comparison-item dd span{font-weight:650}
+.reading-screen .history-entry{scroll-margin-top:100px}.reading-screen .history-entry:target{outline:2px solid var(--teal);outline-offset:6px}

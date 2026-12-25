@@ -1,0 +1,22 @@
+<details class="flow-details" id="human-reviews">
+  <summary>Correcciones que la lectura debe recordar · {{ ctx.human_reviews|length }}</summary>
+  <p>Revisá una afirmación concreta. Se conserva en esta lectura y se incluye en sus próximos análisis. Tu confirmación no equivale a una verificación externa.</p>
+  {% if ctx.reviews_pending %}<p class="flow-notice">Hay revisiones guardadas que todavía no se aplicaron al análisis.</p>
+  {% if not processing_entries %}<form action="{{ url_for('process_reviews_route', sid=s.id) }}" method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="reading_id" value="{{ ctx.reading.id }}"><button>Aplicar revisiones al análisis</button></form>{% endif %}{% endif %}
+  <form action="{{ url_for('save_review_route', sid=s.id) }}" method="post" class="review-form">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="reading_id" value="{{ ctx.reading.id }}">
+    <label for="review-statement">Afirmación que querés revisar</label><textarea id="review-statement" name="statement" required maxlength="600" rows="3" placeholder="Por ejemplo: la entrega está confirmada para el lunes."></textarea>
+    <label for="review-verdict">Tu revisión</label><select id="review-verdict" name="verdict"><option value="incorrecto">Esto es incorrecto</option><option value="correcto">Esto es correcto según lo que sé</option><option value="no_se">Todavía no lo sé</option></select>
+    <label for="review-note">Aclaración (obligatoria si es incorrecto)</label><textarea id="review-note" name="note" maxlength="1000" rows="3" placeholder="La entrega pasó al viernes. El equipo lo confirmó hoy."></textarea>
+    <button>Guardar revisión</button>
+  </form>
+  {% for review in ctx.human_reviews %}<details class="saved-review"><summary>{{ ctx.review_labels[review.verdict] }} · {{ review.statement }}</summary>
+    <p>{{ review.note or 'Sin aclaración adicional.' }}</p><small>Guardada el {{ review.created_at[:10] }}</small>
+    <form action="{{ url_for('save_review_route', sid=s.id) }}" method="post" class="review-form">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="reading_id" value="{{ ctx.reading.id }}"><input type="hidden" name="replaces_id" value="{{ review.id }}"><input type="hidden" name="statement" value="{{ review.statement }}">
+      <label for="verdict-{{ review.id }}">Cambiar revisión</label><select name="verdict" id="verdict-{{ review.id }}">{% for key,label in ctx.review_labels.items() %}<option value="{{ key }}" {% if key == review.verdict %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <label for="note-{{ review.id }}">Aclaración</label><textarea name="note" id="note-{{ review.id }}" maxlength="1000" rows="3">{{ review.note }}</textarea><button>Guardar nueva versión</button>
+    </form>
+  </details>{% endfor %}
+  {% if ctx.reading.get('human_reviews', [])|length > ctx.human_reviews|length %}<details><summary>Versiones anteriores</summary>{% for review in ctx.reading.human_reviews|reverse %}{% if review.superseded_by %}<p><strong>{{ ctx.review_labels[review.verdict] }}:</strong> {{ review.statement }}<br>{{ review.note }}</p>{% endif %}{% endfor %}</details>{% endif %}
+</details>

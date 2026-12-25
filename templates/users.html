@@ -1,0 +1,17 @@
+{% extends "_shell.html" %}
+{% block title %}Cuentas · despleg.ar{% endblock %}
+{% block content %}
+<h1>Cuentas</h1>
+{% if default_password %}<p class="team-flash error" role="alert"><strong>La cuenta de administración usa la contraseña por defecto.</strong> Cambiala en la configuración del servidor antes de dar acceso a otras personas.</p>{% endif %}
+<p>Cada persona ingresa con su cuenta y ve solo sus situaciones y los equipos que integra. Quien administra el servidor puede acceder a la base de datos: avisalo antes de que alguien cargue contenido.</p>
+<section class="team-card"><h2>Crear cuenta</h2>
+<form method="post" action="{{ url_for('users_create') }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+<label>Usuario <input name="username" required autocomplete="off" pattern="[a-z0-9][a-z0-9._-]{2,31}"></label>
+<label>Contraseña inicial (mínimo {{ minimum }} caracteres) <input name="password" type="password" required minlength="{{ minimum }}" autocomplete="new-password"></label>
+<button type="submit">Crear</button></form></section>
+<section class="team-card"><h2>Cuentas existentes</h2>
+{% for u in users %}<div class="team-item"><p><strong>{{ u.username }}</strong> · {{ 'administración' if u.role == 'admin' else 'participante' }} · {{ 'activa' if u.is_active else 'desactivada' }}</p>
+{% if u.id != 'admin' %}<form method="post" action="{{ url_for('users_state', uid=u.id) }}" class="team-inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="activo" value="{{ '0' if u.is_active else '1' }}"><button type="submit">{{ 'Desactivar' if u.is_active else 'Activar' }}</button></form>
+<form method="post" action="{{ url_for('users_password', uid=u.id) }}" class="team-inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><label class="sr-only" for="p-{{ u.id }}">Nueva contraseña</label><input id="p-{{ u.id }}" name="password" type="password" minlength="{{ minimum }}" required placeholder="Nueva contraseña" autocomplete="new-password"><button type="submit">Cambiar</button></form>{% endif %}</div>{% endfor %}
+</section>
+{% endblock %}

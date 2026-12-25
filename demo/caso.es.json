@@ -1,0 +1,134 @@
+{
+ "universidad": "Universidad de Puerto Alondra",
+ "carrera": "Licenciatura en Gestión de Jardines Históricos",
+ "otra_carrera": "Tecnicatura en Viveros",
+ "resumen": "La carrera tuvo 30 ingresantes en 2022 y 10 en 2026. El equipo tiene que decidir si la cierra, la fusiona con la Tecnicatura en Viveros o la rediseña.",
+ "relato": "Soy la coordinadora de la Licenciatura en Gestión de Jardines Históricos de la Universidad de Puerto Alondra. Ingresaron 30 personas en 2022 y 10 en 2026. El decano cree que habría que cerrarla. El municipio pidió pasantes para restaurar tres plazas a partir de 2027. Un docente con veinte años en la carrera dice que muchos estudiantes dejan en segundo año por Botánica, que se cursa una sola vez al año. La secretaría académica recuerda que el plan está acreditado hasta 2028 y que las dos materias de primer año se parecen a las de la Tecnicatura en Viveros. Tengo que llevar una propuesta antes de septiembre.",
+ "personas": {
+  "coordinacion": {
+   "nombre": "Marta",
+   "rol": "Coordinadora de la carrera",
+   "sabe": "El municipio pidió pasantes."
+  },
+  "docente": {
+   "nombre": "Julián",
+   "rol": "Docente hace veinte años en la carrera",
+   "sabe": "Muchos dejan en segundo año por una materia."
+  },
+  "secretaria": {
+   "nombre": "Carla",
+   "rol": "Secretaría académica",
+   "sabe": "El plan está acreditado hasta 2028."
+  }
+ },
+ "amplitudes": {
+  "coordinacion": {
+   "valor": "amplio",
+   "porque": "Antes de hablar de soluciones quiero mirar demanda local, trayectorias y acreditación juntas."
+  },
+  "docente": {
+   "valor": "estrecho",
+   "porque": "Primero hay que entender por qué se van en segundo año. Si no, discutimos a ciegas."
+  },
+  "secretaria": {
+   "valor": "estrecho",
+   "porque": "El presupuesto se arma en septiembre: hay que mirar cupos, cargos y aulas."
+  }
+ },
+ "aportes": [
+  {
+   "id": "a1",
+   "de": "coordinacion",
+   "tipo": "dato_documentado",
+   "texto": "El municipio pidió pasantes para restaurar tres plazas a partir de 2027.",
+   "fuente": "Nota del municipio, marzo de 2026 (documento inventado)"
+  },
+  {
+   "id": "a2",
+   "de": "coordinacion",
+   "tipo": "supuesto",
+   "texto": "Si rediseñamos la carrera con prácticas en esas plazas, se van a anotar más personas."
+  },
+  {
+   "id": "a3",
+   "de": "docente",
+   "tipo": "declaracion_persona",
+   "texto": "Veo que muchos dejan en segundo año cuando no aprueban Botánica, que se cursa una sola vez al año."
+  },
+  {
+   "id": "a4",
+   "de": "docente",
+   "tipo": "supuesto",
+   "texto": "La inscripción de esta carrera siempre baja y vuelve a subir a los dos años."
+  },
+  {
+   "id": "a5",
+   "de": "secretaria",
+   "tipo": "dato_documentado",
+   "texto": "Ingresaron 30 personas en 2022 y 10 en 2026.",
+   "fuente": "Registro de inscripción de la secretaría académica (inventado)"
+  },
+  {
+   "id": "a6",
+   "de": "secretaria",
+   "tipo": "condicion",
+   "texto": "El plan de estudios actual está acreditado hasta 2028."
+  },
+  {
+   "id": "a7",
+   "de": "secretaria",
+   "tipo": "declaracion_persona",
+   "texto": "Las dos materias de primer año de Jardines y de Viveros son casi iguales y hoy se dictan por separado."
+  },
+  {
+   "id": "a8",
+   "de": "coordinacion",
+   "tipo": "pregunta_abierta",
+   "texto": "¿Cuántas personas dejan por Botánica y cuántas por trabajo o mudanza?"
+  }
+ ],
+ "aporte_restringido": {
+  "de": "docente",
+  "tipo": "declaracion_persona",
+  "texto": "Hay un problema interno en la cátedra de Botánica que prefiero conversar solo con la coordinación."
+ },
+ "desacuerdo": {
+  "aporte": "a4",
+  "de": "secretaria",
+  "postura": "difiere",
+  "nota": "En los últimos cuatro años no volvió a subir."
+ },
+ "lecturas": {
+  "coordinacion": {
+   "interpretacion": "Puede haber demanda local, pero no sé si alcanza. Probaría un rediseño con prácticas antes de pensar en el cierre.",
+   "descartado": "Cerrar sin mirar por qué se van.",
+   "incierto": "Cuántas personas dejan por Botánica."
+  },
+  "docente": {
+   "interpretacion": "El problema principal está en segundo año. Si Botánica se dicta dos veces por año, la carrera puede cambiar.",
+   "descartado": "Que sea solo falta de interés.",
+   "incierto": "Si el municipio va a sostener el pedido."
+  },
+  "secretaria": {
+   "interpretacion": "Con estos números la carrera no se sostiene como está. Compartir el primer año con Viveros se puede hacer sin tocar el plan acreditado.",
+   "descartado": "Rediseñar el plan antes de 2028.",
+   "incierto": "Si compartir primer año alcanza."
+  }
+ },
+ "decano": {
+  "nombre": "Dr. Ibáñez, decano",
+  "opinion_previa": "Con diez ingresantes, habría que cerrarla.",
+  "decision": "No la cierro este año. Desde 2027 se comparte el primer año con Viveros.",
+  "porque": "Voy en parte contra las lecturas: no espero un rediseño para decidir, porque el presupuesto se arma en septiembre. A cambio dejo escrito que Botánica se dicte dos veces por año, que se cuente por qué se van y que todo se revise en marzo de 2028."
+ },
+ "reglamento": {
+  "nombre": "Reglamento académico de Puerto Alondra (inventado)",
+  "vigencia": "desde 2024",
+  "texto": "Artículo 12\nLos planes de estudio acreditados no se modifican durante el período de acreditación vigente, salvo resolución fundada del Consejo Superior.\n\nArtículo 15\nAntes de proponer el cierre de una carrera se presenta un informe de trayectorias de las últimas tres cohortes.\n\nArtículo 18\nLa fusión o unificación de cursadas entre carreras se avisa a los estudiantes con un año de anticipación."
+ },
+ "caso_anterior": {
+  "de": "coordinacion",
+  "titulo": "Un caso de 2023 que ya estaba en la cuenta de la coordinadora",
+  "relato": "En 2023, cuando coordinaba dos tecnicaturas, unificamos el primer año porque había pocos inscriptos. Las aulas se llenaron, pero la inscripción no subió. Varios estudiantes dijeron que no sabían qué carrera estaban cursando. No habíamos avisado con tiempo."
+ }
+}

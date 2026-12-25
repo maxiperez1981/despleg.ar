@@ -1,0 +1,78 @@
+{% extends "_shell.html" %}
+{% block title %}{{ st.team.nombre }} · despleg.ar{% endblock %}
+{% block content %}
+{% set eid = st.team.id %}
+{% macro token() %}<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% set coordinators = st.members|selectattr('rol','equalto','coordinacion')|map(attribute='username')|join(', ') %}
+{% set everyone = st.members|map(attribute='username')|join(', ') %}
+<h1>{{ st.team.nombre }}</h1><p>{{ st.team.tema }}</p>
+<p><a href="{{ url_for('conexiones_equipo', eid=eid) }}">Conexiones entre casos de este equipo</a> (optativas: solo aparecen las situaciones que cada autor active)</p>
+<p><a href="{{ url_for('vinculos_equipo', eid=eid) }}">Vínculos propuestos por IA entre aportes</a> (optativos: apagados hasta que la coordinación los encienda y cada persona decida participar)</p>
+<p><a href="{{ url_for('marco_equipo', eid=eid) }}">Marco institucional</a> (optativo: apagado hasta que la coordinación lo encienda)</p>
+<p class="composer-privacy team-warning" role="note"><strong>Antes de escribir.</strong> No cargues datos personales, información reservada ni situaciones identificables. Lo que compartas lo ven otras personas y puede enviarse a proveedores externos de IA si alguien arma su lectura con el contexto común. Quien administra la aplicación o el servidor puede acceder a la base de datos y restablecer contraseñas. Retirar un aporte no borra las copias que otras personas ya hayan llevado a su situación privada o descargado.</p>
+
+<section class="team-card"><h2>Quiénes integran</h2>
+<p><strong>Coordinación:</strong> {{ coordinators }}. Ve todos los aportes, incluidos los restringidos, y puede restringir un aporte. No puede ver encuadres privados ni ampliar la visibilidad de lo ajeno.</p>
+<ul>{% for m in st.members %}<li>{{ m.username }} · {{ 'coordinación' if m.rol == 'coordinacion' else 'participante' }} · {{ 'encuadre registrado' if m.publicado else 'todavía sin encuadre' }}
+{% if st.role == 'coordinacion' and m.rol != 'coordinacion' %}<form class="team-inline" method="post" action="{{ url_for('team_remove_member', eid=eid, uid=m.user_id) }}">{{ token() }}<button type="submit" title="Elimina también sus aportes, encuadre y lectura">Quitar</button></form>{% endif %}</li>{% endfor %}</ul>
+{% if st.role == 'coordinacion' %}<form method="post" action="{{ url_for('team_add_member', eid=eid) }}">{{ token() }}<label>Sumar una cuenta existente <input name="username" required></label><button type="submit">Sumar</button></form>{% endif %}</section>
+
+<section class="team-card"><h2>1. Tu encuadre</h2>
+<p>El texto del encuadre <strong>solo lo ves vos</strong>. La amplitud y su porqué los ve el equipo ({{ everyone }}). Hasta que no lo registres no vas a ver nada de lo que aportaron los demás.</p>
+<form method="post" action="{{ url_for('team_framing', eid=eid) }}">{{ token() }}
+<label>Cómo ves la situación y qué sabés (privado) <textarea name="encuadre" required maxlength="6000" rows="6">{{ st.my_framing.encuadre_privado if st.my_framing else '' }}</textarea></label>
+<fieldset><legend>Qué amplitud merece el problema</legend>{% for key, label in t.AMPLITUDES.items() %}<label class="team-radio"><input type="radio" name="amplitud" value="{{ key }}" required {% if st.my_framing and st.my_framing.amplitud == key %}checked{% endif %}> {{ label }}</label>{% endfor %}</fieldset>
+<label>Por qué (lo ve el equipo) <textarea name="porque" required maxlength="600" rows="2">{{ st.my_framing.porque if st.my_framing else '' }}</textarea></label>
+<button type="submit">{{ 'Actualizar' if st.my_framing else 'Registrar mi encuadre' }}</button></form></section>
+
+{% if st.my_framing %}
+<section class="team-card"><h2>2. Cuánto abrir el problema</h2>
+<ul>{% for a in st.amplitudes %}<li><strong>{{ a.username }}:</strong> {{ a.amplitud }}. {{ a.porque }}{% if a.revisada %} <small>(revisada; al principio: {{ a.inicial }}. {{ a.porque_inicial }})</small>{% endif %}</li>{% endfor %}</ul>
+{% if st.amplitudes|map(attribute='amplitud')|unique|list|length > 1 %}<p><strong>Las amplitudes difieren.</strong> Conviene conversarlo antes de armar la base.</p>{% endif %}
+{% if st.team.amplitud_acordada %}<p><strong>Registrado por la coordinación:</strong> {{ st.team.amplitud_acordada }}</p>{% endif %}
+{% if st.role == 'coordinacion' %}<form method="post" action="{{ url_for('team_scope', eid=eid) }}">{{ token() }}<label>Qué conversaron sobre la amplitud <textarea name="acordada" required maxlength="1000" rows="2">{{ st.team.amplitud_acordada }}</textarea></label><button type="submit">Registrar</button></form>{% endif %}</section>
+
+<section class="team-card" id="base"><h2>3. Base común</h2>
+{% for i in st['items'] %}<article class="team-item">
+<p class="team-meta">{{ t.CATEGORIAS[i.categoria] }} · {{ i.username }}{% if i.desde_situacion %} · traído de una situación propia{% endif %} · visible para: {{ t.VISIBILIDAD[i.visibilidad]|lower }}</p>
+<p class="team-text">{{ i.texto }}</p>{% if i.fuente %}<p><small>Fuente indicada (sin verificar): {{ i.fuente }}</small></p>{% endif %}
+{% if i.posturas %}<ul>{% for p in i.posturas %}<li>{{ p.username }}: {{ t.POSTURAS[p.postura]|lower }}{% if p.nota %}. {{ p.nota }}{% endif %}</li>{% endfor %}</ul>{% else %}<p><small>Sin confirmar por otras personas.</small></p>{% endif %}
+{% if i.mine %}<form class="team-inline" method="post" action="{{ url_for('team_visibility', eid=eid, aid=i.id) }}">{{ token() }}<label class="sr-only" for="v-{{ i.id }}">Visibilidad</label><select id="v-{{ i.id }}" name="visibilidad">{% for key, label in t.VISIBILIDAD.items() %}<option value="{{ key }}" {% if key == i.visibilidad %}selected{% endif %}>{{ label }}</option>{% endfor %}<option value="retirado">Retirar y eliminar el contenido</option></select><button type="submit">Aplicar</button></form>
+{% else %}<details><summary>Registrar mi postura</summary><form method="post" action="{{ url_for('team_position', eid=eid, aid=i.id) }}">{{ token() }}<label>Postura <select name="postura">{% for key, label in t.POSTURAS.items() %}<option value="{{ key }}" {% if i.mi_postura and i.mi_postura.postura == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><label>Nota (obligatoria si difiere) <input name="nota" maxlength="800" value="{{ i.mi_postura.nota if i.mi_postura else '' }}"></label><button type="submit">Guardar</button></form></details>
+{% if st.role == 'coordinacion' and i.visibilidad == 'equipo' %}<form class="team-inline" method="post" action="{{ url_for('team_visibility', eid=eid, aid=i.id) }}">{{ token() }}<input type="hidden" name="visibilidad" value="coordinacion"><button type="submit">Restringir a la coordinación</button></form>{% endif %}{% endif %}
+</article>{% else %}<p>Todavía no hay aportes que puedas ver.</p>{% endfor %}
+
+<h3>Sumar un aporte</h3>
+<p><small>«Todo el equipo»: {{ everyone }}. «Solo la coordinación»: vos y {{ coordinators }}.</small></p>
+<form method="post" action="{{ url_for('team_item', eid=eid) }}">{{ token() }}
+<label>Aporte <textarea name="texto" required maxlength="2000" rows="3"></textarea></label>
+<label>Tipo <select name="categoria">{% for key, label in t.CATEGORIAS.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+<label>Fuente (obligatoria para dato documentado o evidencia externa) <input name="fuente" maxlength="500"></label>
+<label>Quién lo va a ver <select name="visibilidad">{% for key, label in t.VISIBILIDAD.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+<button type="submit">Compartir</button></form>
+
+{% if own_cases %}<details {% if statements %}open{% endif %}><summary>Traer algo de una situación mía</summary>
+<form method="get" action="{{ url_for('team_view', eid=eid) }}#base"><label>Situación <select name="traer">{% for c in own_cases %}<option value="{{ c.id }}" {% if c.id == source %}selected{% endif %}>{{ c.title }}</option>{% endfor %}</select></label><button type="submit">Ver qué puedo compartir</button></form>
+{% if statements %}<form method="post" action="{{ url_for('team_import', eid=eid) }}">{{ token() }}<input type="hidden" name="caso" value="{{ source }}">
+<p>Nada se comparte hasta que lo marques. Lo generado por IA queda rotulado como inferencia.</p>
+{% for x in statements %}<label class="team-radio"><input type="checkbox" name="item" value="{{ x['key'] }}"> <small>{{ t.CATEGORIAS[x.categoria] }}:</small> {{ x.texto }}</label>{% endfor %}
+<label>Quién lo va a ver <select name="visibilidad">{% for key, label in t.VISIBILIDAD.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+<button type="submit">Compartir lo marcado</button></form>{% endif %}</details>{% endif %}
+<p><a href="{{ url_for('team_export', eid=eid) }}">Descargar el contexto común (.md)</a></p></section>
+
+<section class="team-card" id="lecturas"><h2>4. Lecturas independientes</h2>
+<p>Escribí tu lectura antes de ver las otras. Podés ayudarte con tu propia IA: la base común se convierte en una situación privada tuya.</p>
+<form method="post" action="{{ url_for('team_own_case', eid=eid) }}">{{ token() }}<button type="submit">Armar mi situación privada con el contexto común</button></form>
+{% if st.my_case %}<p><a href="{{ url_for('view', sid=st.my_case) }}">Abrir mi situación de este equipo</a></p>{% endif %}
+<form method="post" action="{{ url_for('team_reading', eid=eid) }}">{{ token() }}
+<label>Mi lectura <textarea name="interpretacion" required maxlength="6000" rows="5">{{ st.my_reading.interpretacion if st.my_reading else '' }}</textarea></label>
+<label>Qué objeté o descarté, y por qué <textarea name="descartado" maxlength="3000" rows="3">{{ st.my_reading.descartado if st.my_reading else '' }}</textarea></label>
+<label>Qué sigue incierto <textarea name="incierto" maxlength="3000" rows="3">{{ st.my_reading.incierto if st.my_reading else '' }}</textarea></label>
+<button type="submit">{{ 'Revisar mi lectura' if st.my_reading else 'Publicar mi lectura' }}</button></form>
+{% if st.my_reading %}<h3>Contraste</h3>{% for r in st.readings %}<article class="team-item"><p class="team-meta">{{ r.username }}{% if r.revisada_at %} · revisada{% if r.revisada_tras_ver_otras %} después de que hubiera otras lecturas{% endif %}{% endif %}</p><p class="team-text">{{ r.interpretacion }}</p>{% if r.descartado %}<p><strong>Objetó o descartó:</strong> {{ r.descartado }}</p>{% endif %}{% if r.incierto %}<p><strong>Sigue incierto:</strong> {{ r.incierto }}</p>{% endif %}{% if r.revisada_at and r.interpretacion != r.interpretacion_inicial %}<details><summary>Primera versión</summary><p class="team-text">{{ r.interpretacion_inicial }}</p></details>{% endif %}</article>{% else %}<p>Todavía no hay otras lecturas publicadas.</p>{% endfor %}
+{% elif st.pending_readings is defined %}<p><small>Las lecturas ajenas aparecen cuando publiques la tuya.</small></p>{% endif %}</section>
+{% endif %}
+
+<section class="team-card"><details><summary>Registro de cambios</summary><ul>{% for r in st.log %}<li>{{ r.created_at.strftime('%d/%m %H:%M') }} · {{ r.username }} {{ r.detalle }}</li>{% endfor %}</ul></details></section>
+{% if st.role == 'coordinacion' %}<section class="team-card"><details><summary>Borrar el equipo</summary><p>Elimina encuadres, aportes, lecturas y registro. Las situaciones privadas de cada persona no se tocan.</p><form method="post" action="{{ url_for('team_delete', eid=eid) }}">{{ token() }}<label>Escribí BORRAR <input name="confirmar" required></label><button type="submit">Borrar equipo</button></form></details></section>{% endif %}
+{% endblock %}

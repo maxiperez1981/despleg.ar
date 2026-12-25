@@ -1,0 +1,27 @@
+{% extends "_shell.html" %}
+{% block title %}{{ d.nombre }} · Marco institucional{% endblock %}
+{% block content %}
+{% macro token() %}<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+<p><a href="{{ url_for('marco_biblioteca') }}">← Marco institucional</a></p>
+<h1>{{ d.nombre }} · versión {{ d.version }}</h1>
+<p class="team-meta">Cargó {{ d.username }} el {{ d.cargado_en.strftime('%d/%m/%Y') }} · Vigencia declarada: {{ d.vigencia or 'sin indicar' }} · {{ visibilidad[d.visibilidad]|lower }}{% if d.reemplazado %} · <strong>reemplazada por una versión nueva</strong>{% endif %}{% if d.no_enviar %} · <strong>no enviar a proveedores externos</strong>{% endif %}</p>
+<p class="composer-privacy team-warning" role="note">La herramienta no verifica que este documento sea auténtico ni que esté vigente.</p>
+<section class="team-card">{% for s in d.secciones %}<div class="team-item" id="s{{ s.n }}"><h3>{{ s.titulo }}</h3><p class="team-text">{{ s.texto }}</p></div>{% endfor %}</section>
+{% if d.cargado_por == yo %}
+<section class="team-card"><h2>Quién lo ve y si se puede enviar</h2>
+<form method="post" action="{{ url_for('marco_ajustes', did=d.id) }}">{{ token() }}
+<label>Quién lo ve <select name="visibilidad">{% for k, label in visibilidad.items() %}<option value="{{ k }}" {% if k == d.visibilidad %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label class="team-radio"><input type="checkbox" name="no_enviar" value="1" {% if d.no_enviar %}checked{% endif %}> No enviar a proveedores externos</label>
+<p><small>Restringirlo no borra lo que alguien ya haya copiado o descargado, ni retira lo que ya se haya enviado.</small></p><button type="submit">Guardar</button></form></section>
+{% if not d.reemplazado %}<section class="team-card"><details><summary>Subir una versión nueva</summary><p>La versión actual no se borra: queda marcada como reemplazada. Donde esté activada sigue la anterior hasta que alguien elija la nueva.</p>
+<form method="post" action="{{ url_for('marco_cargar') }}" enctype="multipart/form-data">{{ token() }}<input type="hidden" name="reemplaza" value="{{ d.id }}"><input type="hidden" name="nombre" value="{{ d.nombre }}">
+<label>Vigencia declarada <input name="vigencia" maxlength="120"></label>
+<label>Archivo <input type="file" name="archivo" accept=".txt,.md,.docx,.pdf"></label><label>…o pegá el texto <textarea name="texto" rows="5"></textarea></label>
+<label>Quién la va a ver <select name="visibilidad">{% for k, label in visibilidad.items() %}<option value="{{ k }}" {% if k == d.visibilidad %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label class="team-radio"><input type="checkbox" name="no_enviar" value="1" {% if d.no_enviar %}checked{% endif %}> No enviar a proveedores externos</label>
+<button type="submit">Subir versión {{ d.version + 1 }}</button></form></details></section>{% endif %}
+<section class="team-card"><details><summary>Borrar este documento</summary><p>Se borra el texto y se quita de donde esté activado. Lo que otra persona ya haya descargado o copiado no se borra.</p>
+<form method="post" action="{{ url_for('marco_borrar', did=d.id) }}">{{ token() }}<label>Escribí BORRAR <input name="confirmar" required></label><button type="submit">Borrar documento</button></form></details></section>
+{% endif %}
+{% if d.registro %}<section class="team-card"><details><summary>Registro de cambios</summary><ul>{% for r in d.registro %}<li>{{ r.created_at.strftime('%d/%m/%Y %H:%M') }} · {{ r.username }} {{ r.accion }}</li>{% endfor %}</ul></details></section>{% endif %}
+{% endblock %}

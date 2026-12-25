@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Memoria de conexiones | {{ s.title }} | despleg.ar</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=20260806-auditoria-1">
+</head>
+<body>
+  <header class="top minimal-top">
+    <a href="{{ url_for('view', sid=s.id) }}" class="brand">despleg.ar <small>volver al diálogo</small></a>
+    <nav><a href="{{ url_for('view', sid=s.id) }}">Diálogo</a><a href="/">Situaciones</a></nav>
+  </header>
+  <main class="knowledge-page">
+    <section class="knowledge-head">
+      <div>
+        <p class="eyebrow">Grafo contextual</p>
+        <h1>Conexiones de ideas</h1>
+        <p>Este mapa no decide por vos. Es una memoria estructurada de actores, recursos, vínculos, preguntas, lecturas e investigaciones posibles. Sirve para que varias lecturas de IA recorran el contexto y abran caminos alternativos; como pueden venir de un mismo modelo, no equivalen a un contraste independiente.</p>
+      </div>
+      <a class="return-link" href="{{ url_for('view', sid=s.id) }}">Seguir conversando</a>
+    </section>
+
+    <section class="polyhedron-panel">
+      <div class="polyhedron-copy">
+        <p class="eyebrow">Poliedro de planos</p>
+        <h2>Cada cara abre una forma de leer la situación</h2>
+        <p>Rotá el poliedro, acercalo o expandilo. Las caras son planos de lectura; los puntos son actores, recursos, preguntas o movimientos; las curvas muestran relaciones que atraviesan planos.</p>
+      </div>
+      <div class="polyhedron-stage">
+        <div class="polyhedron-toolbar" aria-label="Controles del poliedro">
+          <button type="button" data-poly-action="zoom-in" title="Acercar">+</button>
+          <button type="button" data-poly-action="zoom-out" title="Alejar">-</button>
+          <button type="button" data-poly-action="expand" title="Expandir caras">expandir</button>
+          <button type="button" data-poly-action="labels" title="Mostrar u ocultar nombres">nombres</button>
+          <button type="button" data-poly-action="reset" title="Recentrar">centrar</button>
+        </div>
+        <canvas id="polyhedronMap" width="1100" height="720" aria-label="Poliedro de relaciones"></canvas>
+        <aside class="polyhedron-sheet" id="polyhedronSheet">
+          <p class="eyebrow">Cara activa</p>
+          <h3>Mové el poliedro</h3>
+          <p>Al tocar una cara o un punto se resaltan sus conexiones.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="knowledge-shell">
+      <aside class="knowledge-sidebar">
+        <label class="search-box">
+          <span>Buscar en la memoria</span>
+          <input id="ideaSearch" placeholder="actor, vínculo, pregunta, recurso...">
+        </label>
+        <div class="type-filters" id="typeFilters"></div>
+        <div class="memory-hint">
+          <strong>Cómo leerlo</strong>
+          <p>Tocá una nota. Las conexiones directas se iluminan; las relaciones también son notas, por eso podés seguir de una idea a otra sin recorrido fijo.</p>
+        </div>
+      </aside>
+
+      <section class="knowledge-map">
+        <div id="ideaGraph" class="idea-graph"></div>
+      </section>
+
+      <aside class="idea-sheet" id="ideaSheet">
+        <p class="eyebrow">Nota activa</p>
+        <h2>Elegí una idea</h2>
+        <p>La ficha va a mostrar qué es, con qué conecta, qué datos faltan y por qué puede importar.</p>
+      </aside>
+    </section>
+  </main>
+  <script>window.GRAPH={{ graph|tojson }};</script>
+  <script src="{{ url_for('static', filename='polyhedron.js') }}?v=20260806-auditoria-1"></script>
+  <script src="{{ url_for('static', filename='ideas.js') }}?v=polyhedron-memory-20260805-epistemic-1"></script>
+</body>
+</html>
