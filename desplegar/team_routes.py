@@ -214,13 +214,14 @@ def register_team_routes(app, login_required, viewer, pg_enabled, list_situation
     def team_own_case(eid):
         uid = viewer()["id"]
         try:
-            body = teams.common_context(eid, uid, pseudonyms=True)
+            body, disputed = teams.private_case_context(eid, uid)
         except ValueError as exc:
             flash(str(exc), "error")
             return redirect(team_page(eid))
         s = make_situation(body, "Equipo")
         s["owner_id"] = uid
         s["metadata"]["equipo"] = eid
+        s["metadata"]["desacuerdos"] = disputed
         s["title"] = ("Equipo: " + teams.view_state(eid, uid)["team"]["nombre"])[:90]
         save_situation(s)
         teams.link_case(eid, uid, s["id"])

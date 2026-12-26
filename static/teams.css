@@ -3,6 +3,7 @@
 .team-card label{display:block;margin:10px 0}
 .team-card input:not([type=radio]):not([type=checkbox]),.team-card textarea,.team-card select{display:block;width:100%;max-width:100%;box-sizing:border-box;margin-top:4px}
 .team-card .team-radio{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.team-card input[type=radio],.team-card input[type=checkbox]{width:auto;flex:none;margin:.3rem 0 0;box-shadow:none}
 .team-card fieldset{border:0;padding:0;margin:8px 0}
 .team-inline{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 6px 0 0}
 .team-card .team-inline input,.team-card .team-inline select{width:auto}

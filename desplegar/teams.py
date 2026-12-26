@@ -12,6 +12,7 @@ import secrets
 from werkzeug.exceptions import NotFound
 
 from .accounts import cursor
+from .export_privacy import anonymize_export_text
 
 CATEGORIAS = {
     "declaracion_persona": "Lo declaro yo",
@@ -128,6 +129,8 @@ def remove_member(eid, actor, uid):
         quitar_persona(cur, eid, uid)
         from .marco import quitar_persona as quitar_del_marco
         quitar_del_marco(cur, eid, uid)
+        from .decision import quitar_persona as quitar_de_decision
+        quitar_de_decision(cur, eid, uid)
         for table in ("equipo_encuadres", "equipo_lecturas", "equipo_miembros"):
             cur.execute(f"delete from {table} where equipo_id=%s and user_id=%s", (eid, uid))
         _log(cur, eid, actor, f"quitó a {row['username']}; se eliminaron sus aportes, encuadre y lectura")
@@ -206,6 +209,8 @@ def change_visibility(eid, uid, aid, new):
             quitar_aporte(cur, eid, aid)
             from .marco import quitar_aporte as quitar_del_marco
             quitar_del_marco(cur, eid, aid)
+            from .decision import quitar_aporte as quitar_de_decision
+            quitar_de_decision(cur, eid, aid)
             _log(cur, eid, uid, f"retiró el aporte ({aid[-6:]}) y su contenido se eliminó")
         elif new in VISIBILIDAD and new != item["visibilidad"]:
             cur.execute("update equipo_aportes set visibilidad=%s where id=%s", (new, aid))
@@ -320,21 +325,41 @@ def view_state(eid, uid):
         return state
 
 
-def common_context(eid, uid, pseudonyms=False):
-    """Contexto común en Markdown: solo lo compartido con todo el equipo, sin encuadres privados ni lecturas."""
+def _desacuerdos(state, who, limpiar):
+    """Aportes compartidos con todo el equipo sobre los que alguien registró «difiere»."""
+    salida = []
+    for item in state["items"]:
+        if item["visibilidad"] != "equipo":
+            continue
+        objeciones = [{"autor": who(p["username"]), "nota": limpiar(p["nota"])}
+                      for p in item["posturas"] if p["postura"] == "difiere"]
+        if objeciones:
+            salida.append({"afirmacion": limpiar(item["texto"]), "autor": who(item["username"]), "objeciones": objeciones})
+    return salida
+
+
+def _contexto(eid, uid, pseudonyms):
     state = view_state(eid, uid)
     if not state["my_framing"]:
         raise ValueError("Primero registrá tu encuadre.")
     alias = {m["username"]: f"integrante {n}" for n, m in enumerate(state["members"], 1)}
     who = (lambda name: alias.get(name, "integrante anterior")) if pseudonyms else (lambda name: name)
+    limpiar = lambda texto: texto
+    if pseudonyms:  # este texto va a un proveedor externo: lo escrito también se limpia, no solo las firmas
+        from . import equipo_ia
+        with cursor() as cur:
+            nombres = equipo_ia.nombres_a_ocultar(cur, eid, equipo_ia.miembros(cur, eid))
+        limpiar = lambda texto: equipo_ia.enmascarar_nombres(texto, nombres) if texto else texto
     team = state["team"]
-    lines = [f"# Contexto común del equipo: {team['nombre']}", "", team["tema"], "",
+    lines = [f"# Contexto común del equipo: {limpiar(team['nombre'])}", "", limpiar(team["tema"]), "",
              "Aportes de varias personas. Cada línea indica quién la compartió y qué tipo de afirmación es. "
              "Que algo figure acá no significa que esté verificado ni que haya acuerdo.", ""]
+    if pseudonyms:
+        lines += ["«Integrante N» es solo la firma de cada aporte: no son actores de la situación.", ""]
     lines += ["## Amplitud de enfoque"]
     if team["amplitud_acordada"]:
-        lines.append(f"Registrado por la coordinación: {team['amplitud_acordada']}")
-    lines += [f"- {who(a['username'])}: {a['amplitud']}. {a['porque']}" for a in state["amplitudes"]]
+        lines.append(f"Registrado por la coordinación: {limpiar(team['amplitud_acordada'])}")
+    lines += [f"- {who(a['username'])}: {a['amplitud']}. {limpiar(a['porque'])}" for a in state["amplitudes"]]
     shared = [i for i in state["items"] if i["visibilidad"] == "equipo"]
     for key, label in CATEGORIAS.items():
         group = [i for i in shared if i["categoria"] == key]
@@ -342,10 +367,35 @@ def common_context(eid, uid, pseudonyms=False):
             continue
         lines += ["", f"## {label}"]
         for item in group:
-            lines.append(f"- {item['texto']} (compartido por {who(item['username'])})"
-                         + (f" Fuente indicada: {item['fuente']}" if item["fuente"] else ""))
+            lines.append(f"- {limpiar(item['texto'])} (compartido por {who(item['username'])})"
+                         + (f" Fuente indicada: {limpiar(item['fuente'])}" if item["fuente"] else ""))
             for p in item["posturas"]:
-                lines.append(f"  - {who(p['username'])}: {POSTURAS[p['postura']].lower()}" + (f". {p['nota']}" if p["nota"] else ""))
+                lines.append(f"  - {who(p['username'])}: {POSTURAS[p['postura']].lower()}"
+                             + (f". {limpiar(p['nota'])}" if p["nota"] else ""))
     if not shared:
         lines += ["", "Todavía no hay aportes compartidos con todo el equipo."]
-    return "\n".join(lines) + "\n"
+    disputed = _desacuerdos(state, who, limpiar)
+    if pseudonyms and disputed:
+        lines += ["", "## Desacuerdos marcados, sin resolver",
+                  "No des por cierta ninguna de las posiciones ni armes un promedio."]
+        for d in disputed:
+            lines.append(f"- «{d['afirmacion']}» ({d['autor']}). " + "; ".join(
+                f"{o['autor']} dice que difiere" + (f": {o['nota']}" if o["nota"] else "") for o in d["objeciones"]))
+    return "\n".join(lines) + "\n", disputed
+
+
+def common_context(eid, uid, pseudonyms=False):
+    """Contexto común en Markdown: solo lo compartido con todo el equipo, sin encuadres privados ni lecturas."""
+    body = _contexto(eid, uid, pseudonyms)[0]
+    return anonymize_export_text(body)[0] if pseudonyms else body
+
+
+def private_case_context(eid, uid):
+    """(texto, desacuerdos) para armar la situación privada: sin nombres, correos, teléfonos, DNI ni CUIT."""
+    body, disputed = _contexto(eid, uid, True)
+    ocultar = lambda texto: anonymize_export_text(texto)[0]
+    for d in disputed:
+        d["afirmacion"] = ocultar(d["afirmacion"])
+        for o in d["objeciones"]:
+            o["nota"] = ocultar(o["nota"])
+    return ocultar(body), disputed

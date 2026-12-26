@@ -115,12 +115,14 @@ from desplegar import storage_postgres as pg_storage
 from werkzeug.exceptions import NotFound
 from desplegar import accounts
 from desplegar.conexiones_routes import register_connection_routes
+from desplegar.decision_routes import register_decision_routes
 from desplegar.equipo_ia_routes import register_team_ai_routes
 from desplegar.marco_routes import register_framework_document_routes
 from desplegar.team_routes import register_team_routes
 from desplegar.context_export import context_power_pack
 from desplegar.comparison import record_entry_comparison
 from desplegar.plane_payload import normalize_plane_payload
+from desplegar.equipo_caso import desacuerdos_para_integrar, sin_actores_alias, tensiones
 from desplegar.cycle_digest import (fit_items, INTEGRATION_BUDGET, LAYERS_BUDGET, PREFERENCES_BUDGET, PREVIOUS_PLANES_BUDGET)
 from desplegar.context_integrity import claim_category, revise_element, proposed_movements
 from desplegar.reviews import (active_reviews, reviewed_prompt, save_review, visible_entries, reviews_need_processing, VERDICTS, QUALITY_POLICY)
@@ -869,6 +871,9 @@ def guard_access():
 @app.context_processor
 def inject_current_user():
     return {"current_user": viewer()}
+
+
+app.jinja_env.globals["tensiones_de"] = tensiones
 
 
 @app.before_request
@@ -1826,6 +1831,8 @@ def apply_layer_views(s, reading):
 def apply_reading(s, reading, entry_id):
     if reading.get("_engine_ok") is False:
         return {"nodes_added": 0, "connections_added": 0}
+    if (s.get("metadata") or {}).get("equipo"):
+        reading = sin_actores_alias(reading)
     n0, c0 = len(s.get("nodes", [])), len(s.get("connections", []))
     for item in (reading.get("nodes") or [])[:8]:
         add_node(s, item, entry_id)
@@ -2043,7 +2050,8 @@ change_summary: una frase sobre que cambio o que se volvio visible en esta entra
     integration_fb = {"tensions": [], "reinforcements": [], "available_resources": [], "new_connections": [], "leverage_moves": [], "most_transformative_layer": None, "readiness": "seguir_observando", "next_question": None, "observation": "No se pudo integrar las capas."}
     integration = call_ai(
         f"{framework_doctrine(s)} IA integradora. No votes una solucion. Integra lecturas de planos estrategicos: que fuerza se mueve en cada plano, que interes propio aparece, que manifestaciones concretas la vuelven visible, que condiciones permitirian aprovecharla, que tensiones quedan abiertas y si conviene actuar minimo, preparar o seguir observando.",
-        f"Mapa base:\n{summarize(s)}\n\nLecturas por IA/fuerza:\n{fit_items(cycle, INTEGRATION_BUDGET)}\n\nJSON: observation,available_resources[],new_connections[],leverage_moves[],research_questions[],suggested_sources[],tensions[],reinforcements[],most_transformative_layer,readiness,next_question. No uses ejemplos de otros dominios: adapta todo al relato actual. Distingue declaracion_persona, inferencia_ia, dato_documentado, evidencia_externa, supuesto y pregunta_abierta. available_resources son recursos ya presentes o accesibles. new_connections son cruces entre recursos/fuerzas/planos que antes no se veian. leverage_moves debe ser una lista de objetos, no strings: {{label, purpose, information_generated, cost_score, time_score, risk_score, reversibility_score, status}}. cost_score, time_score, risk_score y reversibility_score son enteros 1..5 calculados de manera independiente para cada movimiento segun su naturaleza concreta; no repitas la misma plantilla entre movimientos educativos, vinculares, economicos, institucionales o practicos. status debe ser disponible: proponés acciones, no certificás su ejecución. No inventes evidencia generada ni movimientos iniciados o completados. readiness debe ser una de: actuar_minimo, preparar_condiciones, seguir_observando, esperar_maduracion.",
+        f"Mapa base:\n{summarize(s)}\n\nLecturas por IA/fuerza:\n{fit_items(cycle, INTEGRATION_BUDGET)}\n\nJSON: observation,available_resources[],new_connections[],leverage_moves[],research_questions[],suggested_sources[],tensions[],reinforcements[],most_transformative_layer,readiness,next_question. No uses ejemplos de otros dominios: adapta todo al relato actual. Distingue declaracion_persona, inferencia_ia, dato_documentado, evidencia_externa, supuesto y pregunta_abierta. available_resources son recursos ya presentes o accesibles. new_connections son cruces entre recursos/fuerzas/planos que antes no se veian. leverage_moves debe ser una lista de objetos, no strings: {{label, purpose, information_generated, cost_score, time_score, risk_score, reversibility_score, status}}. cost_score, time_score, risk_score y reversibility_score son enteros 1..5 calculados de manera independiente para cada movimiento segun su naturaleza concreta; no repitas la misma plantilla entre movimientos educativos, vinculares, economicos, institucionales o practicos. status debe ser disponible: proponés acciones, no certificás su ejecución. No inventes evidencia generada ni movimientos iniciados o completados. readiness debe ser una de: actuar_minimo, preparar_condiciones, seguir_observando, esperar_maduracion."
+        + desacuerdos_para_integrar(s),
         integration_fb,
         provider=INTEGRATOR_PROVIDER,
         lens_type="integracion_capas",
@@ -2172,7 +2180,8 @@ def generate_more_layers(s, entry=None):
     integration_fb = {"observation": "Se abrieron nuevos planos de lectura para investigar sin cerrar la decision.", "available_resources": [], "new_connections": [], "leverage_moves": [], "research_questions": [], "suggested_sources": [], "tensions": [], "reinforcements": [], "most_transformative_layer": None, "readiness": "seguir_observando", "next_question": "Que plano conviene investigar primero con un dato real?"}
     integration = call_ai(
         f"{framework_doctrine(s)} Integra esta ronda nueva de planos. Tu tarea es mostrar como evolucionan las fuerzas, donde se entrecruzan los planos, que intereses o alternativas nuevas aparecen, que recursos disponibles pueden aprovecharse y que movimiento minimo genera informacion verificable. Conserva desacuerdos entre IA si los hay; no cierres la decision.",
-        f"Mapa actual:\n{summarize(s)}\n\nPlanos elegidos/propuestos por la persona:\n{fit_items(s.get('plane_preferences', []), PREFERENCES_BUDGET)}\n\nRonda de planos:\n{fit_items(cycle, INTEGRATION_BUDGET)}\n\nJSON: observation,available_resources[],new_connections[],leverage_moves[],research_questions[],suggested_sources[],tensions[],reinforcements[],synergies[],unresolved_disagreements[],most_transformative_layer,readiness,next_question.",
+        f"Mapa actual:\n{summarize(s)}\n\nPlanos elegidos/propuestos por la persona:\n{fit_items(s.get('plane_preferences', []), PREFERENCES_BUDGET)}\n\nRonda de planos:\n{fit_items(cycle, INTEGRATION_BUDGET)}\n\nJSON: observation,available_resources[],new_connections[],leverage_moves[],research_questions[],suggested_sources[],tensions[],reinforcements[],synergies[],unresolved_disagreements[],most_transformative_layer,readiness,next_question."
+        + desacuerdos_para_integrar(s),
         integration_fb,
         provider=INTEGRATOR_PROVIDER,
         lens_type="integracion_expansion_capas",
@@ -3320,6 +3329,7 @@ register_team_routes(app, login_required, viewer, pg_enabled, list_situations, l
 register_connection_routes(app, login_required, viewer, pg_enabled, lambda *a, **kw: call_ai(*a, **kw), configured_providers, model_name)
 register_team_ai_routes(app, login_required, viewer, pg_enabled, lambda *a, **kw: call_ai(*a, **kw), configured_providers, model_name)
 register_framework_document_routes(app, login_required, viewer, pg_enabled, lambda *a, **kw: call_ai(*a, **kw), configured_providers, model_name)
+register_decision_routes(app, login_required, viewer, pg_enabled)
 
 if __name__ == "__main__":
     from desplegar.config import IS_PRODUCTION

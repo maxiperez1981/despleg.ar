@@ -579,3 +579,60 @@ create table if not exists marco_revisiones (
   primary key (hallazgo_id, user_id)
 );
 """
+
+# Decisión del equipo, cómo siguió y reconstrucción. Sin IA.
+PG_SCHEMA += r"""
+create table if not exists equipo_decision_funcion (
+  equipo_id text primary key references equipos(id) on delete cascade,
+  habilitada boolean not null default false
+);
+
+create table if not exists equipo_decisiones (
+  id bigserial primary key,
+  equipo_id text not null references equipos(id) on delete cascade,
+  version integer not null,
+  registrada_por text not null references usuarios(id),
+  salida text not null check (salida in ('decidir','verificar','no_decidir')),
+  que text not null,
+  porque text not null,
+  descartado text not null default '',
+  abierto text not null default '',
+  responsable_id text not null references usuarios(id),
+  volver_el date not null,
+  desacuerdos jsonb not null default '[]'::jsonb,
+  lecturas integer not null,
+  integrantes integer not null,
+  created_at timestamptz not null default now(),
+  unique (equipo_id, version)
+);
+
+create table if not exists equipo_decision_notas (
+  id bigserial primary key,
+  equipo_id text not null references equipos(id) on delete cascade,
+  user_id text not null references usuarios(id),
+  version integer not null,
+  tipo text not null check (tipo in ('objecion','seguimiento')),
+  texto text not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists equipo_rebuild (
+  id bigserial primary key,
+  equipo_id text not null references equipos(id) on delete cascade,
+  version integer not null,
+  participantes jsonb not null,
+  abierta_en timestamptz not null default now(),
+  cerrada_en timestamptz
+);
+create unique index if not exists idx_rebuild_abierta on equipo_rebuild (equipo_id) where cerrada_en is null;
+
+create table if not exists equipo_rebuild_respuestas (
+  ronda_id bigint not null references equipo_rebuild(id) on delete cascade,
+  user_id text not null references usuarios(id),
+  porque text not null,
+  descartado text not null default '',
+  desacuerdo text not null default '',
+  created_at timestamptz not null default now(),
+  primary key (ronda_id, user_id)
+);
+"""

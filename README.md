@@ -10,12 +10,15 @@ antes de instalarlo.
 Ayuda a construir el contexto de una situación a partir de un relato abierto, y a revisarlo
 cuando cambia: actores, relaciones, fuerzas, preguntas y movimientos posibles, leídos desde
 distintos planos. Las lecturas las proponen modelos de IA y necesitan revisión humana. La
-herramienta llega hasta el contexto; no decide ni acuerda por nadie.
+herramienta no decide ni acuerda por nadie: en un equipo, puede registrar la decisión que toman
+las personas.
 
 Incluye:
 
 - situaciones con lecturas por plano e integración, mapa y exportación;
 - cuentas individuales y espacio de equipo con lecturas independientes;
+- registro opcional de la decisión del equipo (por qué, qué se descartó, desacuerdos a la vista,
+  quién responde y cuándo volver) y reconstrucción posterior, cada persona por separado y sin IA;
 - funciones opcionales, apagadas por defecto: conexiones entre situaciones (propias y de
   equipo), vínculos entre aportes de distintas personas y documentos de marco institucional;
 - una demostración estática con un caso ficticio (`demo/publico/`), que no llama a ningún

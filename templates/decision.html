@@ -1,0 +1,83 @@
+{% extends "_shell.html" %}
+{% block title %}Decisión · {{ d.equipo.nombre }} · despleg.ar{% endblock %}
+{% block content %}
+{% set eid = d.equipo.id %}
+{% macro token() %}<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+<p><a href="{{ url_for('team_view', eid=eid) }}">← {{ d.equipo.nombre }}</a></p>
+<h1>Decisión y reconstrucción</h1>
+<p>Para que el equipo pueda decir por qué resolvió lo que resolvió, con los desacuerdos a la vista y con alguien que responde. La decisión la toman las personas: acá no interviene la IA y nada de esto se envía a proveedores.</p>
+<p class="composer-privacy team-warning" role="note">No cargues datos personales, información reservada ni situaciones identificables. Lo que escribas lo ve el equipo. Quien administra la aplicación o el servidor puede acceder a la base de datos.</p>
+
+{% if not d.habilitada %}
+<section class="team-card"><h2>Está apagada</h2>
+{% if d.rol == 'coordinacion' %}<form method="post" action="{{ url_for('decision_funcion', eid=eid) }}">{{ token() }}<input type="hidden" name="accion" value="encender"><button type="submit">Encender para este equipo</button></form>
+{% else %}<p>La puede encender la coordinación.</p>{% endif %}</section>
+
+{% elif d.modo == 'reconstruyendo' %}
+<section class="team-card"><h2>Reconstrucción abierta</h2>
+<p>Escribí lo que recordás, sin consultar apuntes, ni el espacio de equipo, ni preguntar. No hay nota ni puntaje. Donde no coincidan, no hay alguien que falló: hay algo que el equipo dio por decidido y no lo estaba.</p>
+<p>Mientras tanto el registro no se muestra. Entregaron {{ d.entregadas }} de {{ d.total }}.</p>
+<form method="post" action="{{ url_for('decision_entregar', eid=eid) }}">{{ token() }}
+<label>Por qué se resolvió así <textarea name="porque" required maxlength="3000" rows="4">{{ d.mia.porque if d.mia else '' }}</textarea></label>
+<label>Qué se descartó <textarea name="descartado" maxlength="2000" rows="3">{{ d.mia.descartado if d.mia else '' }}</textarea></label>
+<label>Qué desacuerdo quedó abierto <textarea name="desacuerdo" maxlength="2000" rows="3">{{ d.mia.desacuerdo if d.mia else '' }}</textarea></label>
+<button type="submit">{{ 'Cambiar lo que entregué' if d.mia else 'Entregar' }}</button></form></section>
+{% if d.rol == 'coordinacion' %}<section class="team-card"><details><summary>Cerrar sin esperar al resto</summary><p>Se muestra el registro junto a lo entregado. Quien no entregó ya no podrá hacerlo en esta ronda.</p><form method="post" action="{{ url_for('decision_cerrar', eid=eid) }}">{{ token() }}<button type="submit">Cerrar reconstrucción</button></form></details></section>{% endif %}
+
+{% elif d.modo == 'sin_lectura' %}
+<section class="team-card"><h2>Primero, tu lectura</h2><p>{{ 'Ya hay una decisión registrada.' if d.hay_decision else 'Todavía no hay una decisión registrada.' }} La vas a ver cuando publiques tu lectura.</p><p><a href="{{ url_for('team_view', eid=eid) }}#lecturas">Ir a escribirla →</a></p></section>
+
+{% else %}
+{% set x = d.decision %}
+{% if x %}
+{% if d.toca_volver %}<p class="flow-notice"><strong>Toca volver sobre esta decisión.</strong> La fecha fijada era el {{ x.volver_el.strftime('%d/%m/%Y') }}.</p>{% endif %}
+<section class="team-card"><h2>{{ salidas[x.salida] }}</h2>
+<p class="team-text">{{ x.que }}</p>
+<p><strong>Por qué:</strong></p><p class="team-text">{{ x.porque }}</p>
+{% if x.descartado %}<p><strong>Qué se descartó:</strong></p><p class="team-text">{{ x.descartado }}</p>{% endif %}
+<h3>Desacuerdos que quedan a la vista</h3>
+{% if x.desacuerdos or x.abierto %}<ul>{% for g in x.desacuerdos %}<li>{% if g.oculto %}Hay un desacuerdo sobre {{ g.oculto }}.{% else %}«{{ g.afirmacion }}» ({{ g.autor }}). {{ g.objeta }} dice que difiere: {{ g.nota }}{% endif %}</li>{% endfor %}{% if x.abierto %}<li class="team-text">{{ x.abierto }}</li>{% endif %}</ul>{% else %}<p>No quedó ninguno registrado.</p>{% endif %}
+<p><strong>Responde:</strong> {{ x.responsable }} · <strong>Volver a mirarlo:</strong> {{ x.volver_el.strftime('%d/%m/%Y') }}</p>
+<p class="team-meta">Versión {{ x.version }} · registrada por {{ x.autor }} el {{ x.created_at.strftime('%d/%m/%Y') }}, con {{ x.lecturas }} de {{ x.integrantes }} lecturas publicadas.</p>
+{% if d.versiones %}<details><summary>Versiones anteriores</summary>{% for v in d.versiones %}<article class="team-item"><p class="team-meta">Versión {{ v.version }} · {{ v.created_at.strftime('%d/%m/%Y') }} · responde {{ v.responsable }}</p><p class="team-text">{{ salidas[v.salida] }}: {{ v.que }}</p><p class="team-text">{{ v.porque }}</p></article>{% endfor %}</details>{% endif %}
+</section>
+
+<section class="team-card"><h2>Objeciones y cómo siguió</h2>
+<p>Cualquiera del equipo puede sumar. Nadie puede editar ni borrar lo anotado.</p>
+{% for n in d.notas %}<article class="team-item"><p class="team-meta">{{ tipos_nota[n.tipo] }} · {{ n.autor }} · {{ n.created_at.strftime('%d/%m/%Y') }}{% if n.version != x.version %} · sobre la versión {{ n.version }}{% endif %}</p><p class="team-text">{{ n.texto }}</p></article>{% else %}<p>Todavía no hay notas.</p>{% endfor %}
+<form method="post" action="{{ url_for('decision_nota', eid=eid) }}">{{ token() }}
+<label>Qué es <select name="tipo">{% for k, label in tipos_nota.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
+<label>Nota (si es sobre cómo siguió: qué pasó y qué se torció) <textarea name="texto" required maxlength="2000" rows="3"></textarea></label>
+<button type="submit">Agregar</button></form></section>
+
+<section class="team-card"><h2>Reconstrucción</h2>
+<p>Semanas después, cada persona escribe por separado por qué se decidió, qué se descartó y qué quedó abierto, sin ver el registro. Después se leen juntas. No prueba que la decisión haya sido mejor: muestra qué quedó entendido entre todos.</p>
+{% if d.abierta %}<p>Hay una reconstrucción abierta.</p>{% endif %}
+{% for r in d.rondas %}<article class="team-item"><h3>Ronda cerrada el {{ r.cerrada_en.strftime('%d/%m/%Y') }} · entregaron {{ r.respuestas|length }} de {{ r.total }}</h3>
+{% for titulo, campo, propio in [('Por qué', 'porque', 'porque'), ('Qué se descartó', 'descartado', 'descartado'), ('Qué desacuerdo quedó abierto', 'desacuerdo', 'abierto')] %}
+<h4>{{ titulo }}</h4>
+<p class="team-meta">En el registro (versión {{ r.registro.version }})</p>
+<p class="team-text">{{ r.registro[propio] or ('' if campo == 'desacuerdo' and r.registro.desacuerdos else 'No se anotó.') }}</p>
+{% if campo == 'desacuerdo' and r.registro.desacuerdos %}<ul>{% for g in r.registro.desacuerdos %}<li>{% if g.oculto %}Un desacuerdo sobre {{ g.oculto }}.{% else %}{{ g.objeta }} difiere de «{{ g.afirmacion }}»: {{ g.nota }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+{% for p in r.respuestas %}<p class="team-meta">{{ p.autor }} recuerda</p><p class="team-text">{{ p[campo] or 'No anotó nada.' }}</p>{% endfor %}
+{% endfor %}</article>{% endfor %}
+{% if d.rol == 'coordinacion' and not d.abierta %}<details><summary>Abrir una reconstrucción</summary><p>Mientras esté abierta, quienes publicaron su lectura no ven el registro, incluida la coordinación. La base común y las lecturas siguen accesibles en el espacio de equipo, y la aplicación no puede evitar que alguien lo tenga anotado. Quien registró la decisión la conoce mejor que el resto.</p>
+<form method="post" action="{{ url_for('decision_abrir', eid=eid) }}">{{ token() }}<label class="team-radio"><input type="checkbox" name="avisado" value="1" required> El equipo ya sabe que se va a hacer y que no hay nota.</label><button type="submit">Abrir</button></form></details>{% endif %}
+</section>
+{% else %}<section class="team-card"><h2>Todavía no hay una decisión registrada</h2>{% if d.rol != 'coordinacion' %}<p>La registra la coordinación.</p>{% endif %}</section>{% endif %}
+
+{% if d.rol == 'coordinacion' and not d.abierta %}<section class="team-card"><details {% if not x %}open{% endif %}><summary>{{ 'Corregir o actualizar el registro' if x else 'Registrar la decisión' }}</summary>
+<p>{% if x %}Se guarda como una versión nueva; la anterior se conserva. {% endif %}Los desacuerdos marcados como «difiere» se copian solos. Publicaron su lectura {{ d.lecturas }} de {{ d.miembros|length }}.</p>
+<form method="post" action="{{ url_for('decision_registrar', eid=eid) }}">{{ token() }}
+<fieldset><legend>Qué resolvieron</legend>{% for k, label in salidas.items() %}<label class="team-radio"><input type="radio" name="salida" value="{{ k }}" required {% if x and x.salida == k %}checked{% endif %}> {{ label }}</label>{% endfor %}</fieldset>
+<label>En concreto <textarea name="que" required maxlength="2000" rows="2">{{ x.que if x else '' }}</textarea></label>
+<label>Por qué <textarea name="porque" required maxlength="4000" rows="4">{{ x.porque if x else '' }}</textarea></label>
+<label>Qué se descartó, y por qué <textarea name="descartado" maxlength="3000" rows="3">{{ x.descartado if x else '' }}</textarea></label>
+<label>Qué otros desacuerdos o dudas quedan abiertos <textarea name="abierto" maxlength="3000" rows="3">{{ x.abierto if x else '' }}</textarea></label>
+<label>Quién responde <select name="responsable" required><option value="">Elegí</option>{% for m in d.miembros %}<option value="{{ m.user_id }}" {% if x and x.responsable_id == m.user_id %}selected{% endif %}>{{ m.username }}</option>{% endfor %}</select></label>
+<label>Cuándo volver a mirarlo <input type="date" name="volver_el" required min="{{ d.hoy }}" value="{{ x.volver_el.isoformat() if x and x.volver_el.isoformat() >= d.hoy else '' }}"></label>
+<button type="submit">Guardar</button></form></details></section>{% endif %}
+{% endif %}
+
+{% if d.habilitada and d.rol == 'coordinacion' %}<section class="team-card"><details><summary>Apagar esta función</summary><p>Lo registrado se conserva y deja de verse.</p><form method="post" action="{{ url_for('decision_funcion', eid=eid) }}">{{ token() }}<input type="hidden" name="accion" value="apagar"><button type="submit">Apagar</button></form></details></section>{% endif %}
+{% endblock %}
