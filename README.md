@@ -118,8 +118,8 @@ Sobre privacidad:
   se envían tal cual, igual que el audio dictado.
 - Cada persona puede descargar sus datos y borrar su cuenta. No hay borrado automático ni un
   plazo de retención para las copias de seguridad.
-- La institución que usa la aplicación es responsable de los datos de su gente. Si instalás tu
-  propia copia, adaptá `templates/privacidad.html`: nombra a quien responde por el sitio
+- Quien instala su propia copia responde por los datos que se carguen en ella. Antes de usarla,
+  adaptá `templates/privacidad.html`: nombra a quien responde por el sitio
   original. La página no indica base legal; revisala con alguien que sepa de protección de datos.
 
 Sobre autenticación:

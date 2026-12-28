@@ -69,7 +69,9 @@ def test_privacy_page_is_public_and_shows_contact(monkeypatch):
     monkeypatch.setenv("PRIVACY_CONTACT", "contacto@ejemplo.test")
     assert "contacto@ejemplo.test" in app.app.test_client().get("/privacidad").get_data(as_text=True)
     assert "/privacidad" in app.app.test_client().get("/login").get_data(as_text=True)
-    assert "esa institución es la responsable de tus datos" in html.get_data(as_text=True)
+    texto = html.get_data(as_text=True)
+    assert "responsable de tus datos es Maximiliano Pérez" in texto and "se eliminan a los 14 días" in texto
+    assert "no guarda registro de visitas" not in texto
 
 
 @con_base

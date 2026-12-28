@@ -5,17 +5,16 @@
 <h1>Privacidad y uso de inteligencia artificial</h1>
 
 <section class="team-card"><h2>Quién responde</h2>
-<p><strong>Si usás despleg.ar a través de una institución</strong> (una universidad, una escuela, una organización), esa institución es la responsable de tus datos: decide para qué se usan y ante ella ejercés tus derechos. Quien mantiene la aplicación los trata por encargo de la institución.</p>
-<p><strong>Si la usás por tu cuenta</strong>, el responsable es Maximiliano Pérez.</p>
-<p>despleg.ar es un desarrollo personal de Maximiliano Pérez y este sitio se opera desde Argentina.</p>
-<p>Contacto de quien mantiene la aplicación: {% if contacto %}<a href="mailto:{{ contacto }}">{{ contacto }}</a>{% else %}<strong>[falta completar el correo de contacto]</strong>{% endif %}</p></section>
+<p>despleg.ar es un desarrollo personal de Maximiliano Pérez, que lo opera desde Argentina. En despleg.ar, el responsable de tus datos es Maximiliano Pérez, aunque entres a través de una institución.</p>
+<p>Quien instala su propia copia de la aplicación en su servidor responde por los datos de esa copia.</p>
+<p>Contacto para tus datos: {% if contacto %}<a href="mailto:{{ contacto }}">{{ contacto }}</a>{% else %}<strong>[falta completar el correo de contacto]</strong>{% endif %}</p></section>
 
 <section class="team-card"><h2>Qué se guarda y para qué</h2>
 <ul><li>Tu usuario y una huella de tu contraseña, para que puedas entrar.</li>
 <li>Lo que escribís en tus situaciones y en los equipos, y lo que la IA genera a partir de eso, para darte el servicio.</li>
 <li>Los documentos de marco que cargues.</li>
 <li>Para frenar intentos de ingreso, una huella de la dirección IP cuando falla una contraseña.</li></ul>
-<p>Se usa una sola cookie, la que mantiene tu sesión. No hay publicidad ni rastreadores. El servidor web no guarda registro de visitas; los registros de errores pueden incluir una dirección IP.</p></section>
+<p>Se usa una sola cookie, la que mantiene tu sesión. No hay publicidad ni rastreadores. El servidor anota cada pedido (fecha, página y navegador, sin tu dirección IP) y conserva ese registro hasta 3 meses. Los registros de errores pueden incluir una dirección IP.</p></section>
 
 <section class="team-card"><h2>Qué se envía a proveedores de IA</h2>
 <p>Para generar lecturas se envía texto a: {% for nombre, lugar in proveedores %}<strong>{{ nombre }}</strong>{% if lugar %} ({{ lugar }}){% endif %}{% if not loop.last %}, {% endif %}{% else %}ningún proveedor por ahora{% endfor %}.</p>
@@ -28,8 +27,8 @@
 <p>Las lecturas, relaciones y preguntas las genera una inteligencia artificial. No están verificadas. La aplicación no decide nada por vos ni evalúa personas.</p></section>
 
 <section class="team-card"><h2>Cuánto tiempo</h2>
-<p>Tus datos quedan hasta que los borres. Podés borrar cada situación, o tu cuenta entera desde «Mi cuenta». Las copias de seguridad anteriores pueden conservar lo borrado; todavía no tienen un plazo fijo de eliminación. Lo que otra persona ya haya descargado o copiado no se puede recuperar.</p></section>
+<p>Tus datos quedan hasta que los borres. Podés borrar cada situación, o tu cuenta entera desde «Mi cuenta». Las copias de seguridad pueden conservar lo borrado: las diarias se eliminan a los 14 días; las que se hacen a mano antes de cambiar la aplicación todavía no tienen un plazo fijo. Lo que otra persona ya haya descargado o copiado no se puede recuperar.</p></section>
 
 <section class="team-card"><h2>Tus derechos</h2>
-<p>Podés acceder a tus datos, corregirlos, descargarlos y pedir que se borren. En «Mi cuenta» tenés la descarga y el borrado; para lo demás, escribí a tu institución o, si la usás por tu cuenta, al contacto. También podés reclamar ante la Agencia de Acceso a la Información Pública (Argentina) o la autoridad de protección de datos de tu país.</p></section>
+<p>Podés acceder a tus datos, corregirlos, descargarlos y pedir que se borren. En «Mi cuenta» tenés la descarga y el borrado; para lo demás, escribí al contacto. También podés reclamar ante la Agencia de Acceso a la Información Pública (Argentina) o la autoridad de protección de datos de tu país.</p></section>
 </main></body></html>
