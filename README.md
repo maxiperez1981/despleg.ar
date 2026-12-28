@@ -5,6 +5,12 @@ Constructor de contexto para situaciones vivas. Es un desarrollo personal de su 
 **Es un prototipo.** No tiene validación con usuarios. Leé la sección [Límites](#límites)
 antes de instalarlo.
 
+## Responsabilidad sobre los datos
+
+Cada instalación de este programa es independiente: quien la opera responde por los datos que
+se carguen en ella. El autor solo opera el sitio web [despleg.ar](https://despleg.ar), y los
+datos de ese sitio se tratan según su [aviso de privacidad](https://despleg.ar/privacidad).
+
 ## Para qué sirve
 
 Ayuda a construir el contexto de una situación a partir de un relato abierto, y a revisarlo
