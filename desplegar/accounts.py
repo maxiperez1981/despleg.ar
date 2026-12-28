@@ -59,7 +59,7 @@ def get_user(user_id):
 
 def list_users():
     with cursor() as cur:
-        cur.execute("select id, username, role, is_active, last_login_at from usuarios order by created_at")
+        cur.execute("select id, username, role, is_active, last_login_at from usuarios where username not like '(%' order by created_at")
         return [dict(r) for r in cur.fetchall()]
 
 

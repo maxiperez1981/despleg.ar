@@ -21,6 +21,8 @@ Incluye:
   quién responde y cuándo volver) y reconstrucción posterior, cada persona por separado y sin IA;
 - funciones opcionales, apagadas por defecto: conexiones entre situaciones (propias y de
   equipo), vínculos entre aportes de distintas personas y documentos de marco institucional;
+- página de privacidad (`/privacidad`), rótulo de contenido generado por IA, descarga de los
+  datos propios y borrado de la cuenta;
 - una demostración estática con un caso ficticio (`demo/publico/`), que no llama a ningún
   proveedor.
 
@@ -80,6 +82,7 @@ interfaces y, si `DESPLEGAR_ENV` no es `production`, deja encendido el depurador
 | `OLLAMA_API_KEY`, `OLLAMA_MODEL` | reservadas; hoy sin efecto |
 | `DISABLED_AI_PROVIDERS` | proveedores apagados, separados por coma |
 | `AI_DAILY_CALL_LIMIT`, `AI_DAILY_TRANSCRIPTION_LIMIT` | topes diarios por cuenta |
+| `PRIVACY_CONTACT` | correo de contacto que muestra la página de privacidad |
 | `PORT` | de referencia; el puerto real se define al arrancar gunicorn |
 
 ## Pruebas
@@ -110,7 +113,14 @@ Sobre privacidad:
 - Lo que se escribe y se analiza **se envía a los proveedores de IA configurados**, bajo sus
   condiciones.
 - La base guarda el contenido sin cifrar. Quien administra el servidor o la base puede leerlo.
-- No hay borrado automático ni política de retención.
+- Antes de enviar texto a un proveedor se ocultan correos, teléfonos y documentos de Argentina y
+  España reconocibles por su formato. No es anonimización: nombres, direcciones y demás detalles
+  se envían tal cual, igual que el audio dictado.
+- Cada persona puede descargar sus datos y borrar su cuenta. No hay borrado automático ni un
+  plazo de retención para las copias de seguridad.
+- La institución que usa la aplicación es responsable de los datos de su gente. Si instalás tu
+  propia copia, adaptá `templates/privacidad.html`: nombra a quien responde por el sitio
+  original. La página no indica base legal; revisala con alguien que sepa de protección de datos.
 
 Sobre autenticación:
 

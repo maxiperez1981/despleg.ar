@@ -35,7 +35,7 @@
     {%- endmacro %}
     <div class="reading-workspace {% if pending_entries or processing_entries or failed_entries or ctx.reading.status == 'no_iniciada' %}has-process-action{% endif %}">
     <section class="reading-overview" aria-labelledby="overview-heading">
-      <div class="panel-head"><div><p class="eyebrow">Lectura actual</p><h2 id="overview-heading">Lo que aparece en tu situación</h2></div></div>
+      <div class="panel-head"><div><p class="eyebrow">Lectura actual</p><h2 id="overview-heading">Lo que aparece en tu situación</h2><p class="ai-label" role="note" style="margin:6px 0 0;font-size:.86rem;color:#6a5a3a"><strong>Generado por IA.</strong> Las lecturas, relaciones y preguntas pueden tener errores: contrastalas antes de decidir.</p></div></div>
       {% set guardado = request.args.get("guardado") %}{% if guardado in ("aporte", "repetido", "correccion") %}<p class="save-notice" role="status" aria-live="polite" style="margin:10px 0 14px;padding:9px 12px;border-left:3px solid #2f7a4f;background:#eef6f0;border-radius:4px;font-size:.92rem;line-height:1.45">{% if guardado == "aporte" %}<strong>Aporte guardado.</strong> Para que la lectura lo tome, actualizala cuando quieras.{% elif guardado == "repetido" %}<strong>Ese aporte ya estaba guardado.</strong> Llegó dos veces seguidas y no lo dupliqué.{% else %}<strong>Corrección guardada.</strong> La lectura la toma cuando se actualiza.{% endif %}</p>{% endif %}
       {% if processing_entries %}
         <div class="pending-process" role="status" aria-live="polite" data-processing-status="{{ url_for('processing_status_route', sid=s.id) }}"><div><strong data-processing-title>Estamos preparando la lectura</strong><p data-processing-message>Tu relato está guardado. Avisaremos aquí cuando termine; podés seguir escribiendo.</p></div><a class="flow-link" data-processing-link href="{{ url_for('view', sid=s.id) }}">Consultar si terminó</a></div>
@@ -58,7 +58,7 @@
 
     <aside class="editor-panel" aria-labelledby="agregar-cambio">
         <p class="eyebrow">Seguir construyendo</p><h2 id="agregar-cambio">¿Qué cambió?</h2><p class="editor-intro">Sumá un dato, una duda o algo que la lectura no entendió bien.</p>
-        <p class="composer-privacy" role="note" style="margin:10px 0 0;padding:9px 12px;border-left:3px solid #b9822e;background:#fbf4e6;border-radius:4px;font-size:.88rem;line-height:1.45;color:#4a3d27"><strong>Privacidad.</strong> No cargues datos personales, información reservada ni situaciones identificables. El relato, el audio dictado y los criterios que anotes se envían a proveedores externos de IA sin anonimización previa; la anonimización opcional solo se aplica al exportar.</p>
+        <p class="composer-privacy" role="note" style="margin:10px 0 0;padding:9px 12px;border-left:3px solid #b9822e;background:#fbf4e6;border-radius:4px;font-size:.88rem;line-height:1.45;color:#4a3d27"><strong>Privacidad.</strong> No cargues datos personales, información reservada ni situaciones identificables. El relato, el audio dictado y los criterios que anotes se envían a proveedores externos de IA. Antes se ocultan correos, teléfonos y documentos reconocibles; nombres, direcciones e instituciones se envían como los escribas, y el audio dictado va sin cambios. <a href="{{ url_for('privacy_page') }}">Cómo se usan tus datos</a>.</p>
         <form action="{{ url_for('entry', sid=s.id) }}" method="post" id="voiceForm" class="context-input"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
           <label class="sr-only" for="update-text">Dato nuevo o corrección</label><textarea id="update-text" name="raw_text" required rows="6" placeholder="Por ejemplo: la fecha cambió, apareció otra opción o esa relación no es así…"></textarea>
           <div class="voice-actions">
@@ -630,10 +630,10 @@
           <a href="{{ url_for('export_context_markdown', sid=s.id) }}">Descargar contexto completo (.md)</a>
           <a href="{{ url_for('export_context_markdown', sid=s.id, modo='brief') }}">Descargar versión breve (.md)</a>
           <a href="{{ url_for('export_context_json', sid=s.id) }}">Descargar datos estructurados (.json)</a>
-          <a href="{{ url_for('export_context_markdown', sid=s.id, anonimizar='si') }}">Descargar completo anonimizado (.md)</a>
-          <a href="{{ url_for('export_context_json', sid=s.id, anonimizar='si') }}">Descargar datos anonimizados (.json)</a>
+          <a href="{{ url_for('export_context_markdown', sid=s.id, anonimizar='si') }}">Descargar completo con identificadores ocultos (.md)</a>
+          <a href="{{ url_for('export_context_json', sid=s.id, anonimizar='si') }}">Descargar datos con identificadores ocultos (.json)</a>
         </div>
-        <article class="context-reading"><small>Sobre "anonimizado"</small><p>La versión anonimizada reemplaza emails, teléfonos, CUIT/CUIL y DNI detectables por patrón. No detecta nombres propios, direcciones ni instituciones: revisá el documento a mano antes de compartirlo fuera de tu entorno.</p></article>
+        <article class="context-reading"><small>Sobre los identificadores ocultos</small><p>Se reemplazan correos, teléfonos, CUIT/CUIL, DNI y NIE que se reconozcan por su formato. No es anonimización: nombres propios, direcciones e instituciones quedan; revisá antes de compartir.</p></article>
         <article class="context-reading"><small>Diferencia clave</small><p>El prompt es la instrucción. El contexto es la memoria organizada: relato, nodos, relaciones, afirmaciones, fuerzas, recursos, preguntas y movimientos.</p></article>
       </section>
     </section>

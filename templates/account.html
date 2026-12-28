@@ -2,9 +2,22 @@
 {% block title %}Mi cuenta · despleg.ar{% endblock %}
 {% block content %}
 <h1>Mi cuenta</h1><p>Ingresaste como <strong>{{ current_user.username }}</strong>.</p>
+{% if current_user.role != 'admin' %}
 <section class="team-card"><h2>Cambiar contraseña</h2>
 <form method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
 <label>Contraseña actual <input name="actual" type="password" required autocomplete="current-password"></label>
 <label>Nueva (mínimo {{ minimum }} caracteres) <input name="nueva" type="password" required minlength="{{ minimum }}" autocomplete="new-password"></label>
 <button type="submit">Cambiar</button></form></section>
+{% endif %}
+<section class="team-card"><h2>Mis datos</h2>
+<p>Un archivo con lo que está guardado a tu nombre. No incluye lo que escribieron otras personas.</p>
+<p><a href="{{ url_for('account_data') }}">Descargar mis datos (.json)</a> · <a href="{{ url_for('privacy_page') }}">Privacidad</a></p></section>
+{% if current_user.role != 'admin' %}
+<section class="team-card"><h2>Borrar mi cuenta</h2>
+<p>Se eliminan tus situaciones, tus documentos y lo que escribiste en equipos. En el historial de un equipo queda que hubo una cuenta, sin tu nombre. No se puede deshacer. Conviene descargar tus datos antes.</p>
+<form method="post" action="{{ url_for('account_delete') }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+<label>Contraseña actual <input name="actual" type="password" required autocomplete="current-password"></label>
+<label>Escribí BORRAR para confirmar <input name="confirmar" required></label>
+<button type="submit">Borrar mi cuenta</button></form></section>
+{% endif %}
 {% endblock %}

@@ -119,21 +119,26 @@ def remove_member(eid, actor, uid):
         row = cur.fetchone()
         if not row:
             raise NotFound()
-        cur.execute("update equipo_aportes set texto='', fuente='', retirado_at=now() "
-                    "where equipo_id=%s and user_id=%s and retirado_at is null", (eid, uid))
-        cur.execute("delete from equipo_posturas where user_id=%s and aporte_id in "
-                    "(select id from equipo_aportes where equipo_id=%s)", (uid, eid))
-        from .conexiones import quitar_de_equipo
-        quitar_de_equipo(cur, eid, uid)
-        from .vinculos import quitar_persona
-        quitar_persona(cur, eid, uid)
-        from .marco import quitar_persona as quitar_del_marco
-        quitar_del_marco(cur, eid, uid)
-        from .decision import quitar_persona as quitar_de_decision
-        quitar_de_decision(cur, eid, uid)
-        for table in ("equipo_encuadres", "equipo_lecturas", "equipo_miembros"):
-            cur.execute(f"delete from {table} where equipo_id=%s and user_id=%s", (eid, uid))
+        sacar_del_equipo(cur, eid, uid)
         _log(cur, eid, actor, f"quitó a {row['username']}; se eliminaron sus aportes, encuadre y lectura")
+
+
+def sacar_del_equipo(cur, eid, uid):
+    """Elimina lo que la persona dejó en el equipo y su pertenencia."""
+    cur.execute("update equipo_aportes set texto='', fuente='', retirado_at=now() "
+                "where equipo_id=%s and user_id=%s and retirado_at is null", (eid, uid))
+    cur.execute("delete from equipo_posturas where user_id=%s and aporte_id in "
+                "(select id from equipo_aportes where equipo_id=%s)", (uid, eid))
+    from .conexiones import quitar_de_equipo
+    quitar_de_equipo(cur, eid, uid)
+    from .vinculos import quitar_persona
+    quitar_persona(cur, eid, uid)
+    from .marco import quitar_persona as quitar_del_marco
+    quitar_del_marco(cur, eid, uid)
+    from .decision import quitar_persona as quitar_de_decision
+    quitar_de_decision(cur, eid, uid)
+    for table in ("equipo_encuadres", "equipo_lecturas", "equipo_miembros"):
+        cur.execute(f"delete from {table} where equipo_id=%s and user_id=%s", (eid, uid))
 
 
 def publish_framing(eid, uid, encuadre, amplitud, porque):

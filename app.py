@@ -109,6 +109,7 @@ from desplegar.export_privacy import (  # noqa: F401
     PHONE_PATTERN,
     anonymize_export_data,
     anonymize_export_text,
+    ocultar_para_envio,
 )
 from desplegar import ai_limits
 from desplegar import storage_postgres as pg_storage
@@ -116,6 +117,7 @@ from werkzeug.exceptions import NotFound
 from desplegar import accounts
 from desplegar.conexiones_routes import register_connection_routes
 from desplegar.decision_routes import register_decision_routes
+from desplegar.privacidad_routes import register_privacy_routes
 from desplegar.equipo_ia_routes import register_team_ai_routes
 from desplegar.marco_routes import register_framework_document_routes
 from desplegar.team_routes import register_team_routes
@@ -947,11 +949,12 @@ def call_ai(system, user, fallback, provider="openai", lens_type="lectura", situ
         system += '\nRespuesta breve y completa: devolvé un objeto JSON, nunca una lista ni Markdown. Incluí layer_views con una sola vista y el campo layer exactamente igual a ' + requested_layer + '. Usá hasta dos elementos por lista y frases breves. nodes y connections pueden estar vacíos. No omitas force, manifestations, interest ni leverage.'
     system, user, review_ids = reviewed_prompt(system + '\n\n' + QUALITY_POLICY, user, situation)
     provider = choice(provider, PROVIDERS, "openai")
+    system, user, reponer = ocultar_para_envio(system, user)
     raw, err, ok = "", "", False
     try:
         if provider == "openai" and OpenAI and os.getenv("OPENAI_API_KEY"):
             c = OpenAI(api_key=os.getenv("OPENAI_API_KEY"), timeout=45)
-            r = c.responses.create(model=os.getenv("OPENAI_MODEL","gpt-4.1-mini"), input=[{"role":"system","content":system},{"role":"user","content":user}], temperature=temperature)
+            r = c.responses.create(model=os.getenv("OPENAI_MODEL","gpt-4.1-mini"), input=[{"role":"system","content":system},{"role":"user","content":user}], temperature=temperature, store=False)
             raw = r.output_text
         elif provider == "claude" and anthropic and os.getenv("ANTHROPIC_API_KEY"):
             c = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"), timeout=60)
@@ -971,6 +974,7 @@ def call_ai(system, user, fallback, provider="openai", lens_type="lectura", situ
                 raw = json.loads(resp.read().decode("utf-8")).get("response", "")
         else:
             raise RuntimeError(f"{provider} no configurado")
+        raw = reponer(raw or "")
         parsed = parse_json(raw)
         ok = isinstance(parsed, dict) and bool(parsed)
         result = normalize_plane_payload(parsed, normalize_layer_name) if ok else deepcopy(fallback)
@@ -3241,6 +3245,18 @@ def resource(sid):
     return redirect(url_for("view", sid=sid))
 
 
+AVISO_IA = ("Contiene texto generado por inteligencia artificial (lecturas, relaciones, preguntas). "
+            "No está verificado y puede tener errores.")
+AVISO_IA_MD = f"<!-- contenido-generado-por-ia: si -->\n> **Aviso:** {AVISO_IA}\n\n"
+
+
+def tiene_contenido_de_ia(s):
+    runs = list(s.get("ai_lens_runs") or [])
+    for reading in s.get("analysis_readings") or []:
+        runs += reading.get("ai_lens_runs") or []
+    return any(not r.get("fallback_used") for r in runs)
+
+
 @app.route("/s/<sid>/export/contexto.md")
 @login_required
 def export_context_markdown(sid):
@@ -3251,12 +3267,14 @@ def export_context_markdown(sid):
         body, counts = anonymize_export_text(body)
         total = sum(counts.values())
         note = (
-            f"\n\n---\n**Anonimizacion basica aplicada:** se reemplazaron {total} coincidencias "
+            f"\n\n---\n**Identificadores ocultos:** se reemplazaron {total} coincidencias "
             f"({counts['emails']} email(s), {counts['cuit_cuil']} CUIT/CUIL, {counts['dni']} DNI, "
             f"{counts['telefonos']} telefono(s)). Esto NO detecta nombres propios, direcciones, "
             f"instituciones ni montos: revisa el documento a mano antes de compartirlo fuera de tu entorno.\n"
         )
         body += note
+    if tiene_contenido_de_ia(s):
+        body = AVISO_IA_MD + body
     filename = re.sub(r"[^a-zA-Z0-9_-]+", "-", s.get("title", "contexto")).strip("-").lower() or "contexto"
     return Response(body, mimetype="text/markdown; charset=utf-8", headers={"Content-Disposition": f"attachment; filename={filename}-contexto.md"})
 
@@ -3285,6 +3303,8 @@ def export_context_json(sid):
             "total": sum(counts.values()),
             "alcance": "Solo correos, CUIT/CUIL, DNI con puntos y teléfonos. No detecta nombres, direcciones, instituciones ni montos.",
         }
+    if tiene_contenido_de_ia(s):
+        data["contenido_generado_por_ia"] = {"incluye": True, "aviso": AVISO_IA}
     body = json.dumps(data, ensure_ascii=False, indent=2)
     filename = re.sub(r"[^a-zA-Z0-9_-]+", "-", s.get("title", "contexto")).strip("-").lower() or "contexto"
     return Response(body, mimetype="application/json; charset=utf-8", headers={"Content-Disposition": f"attachment; filename={filename}-contexto.json"})
@@ -3330,6 +3350,7 @@ register_connection_routes(app, login_required, viewer, pg_enabled, lambda *a, *
 register_team_ai_routes(app, login_required, viewer, pg_enabled, lambda *a, **kw: call_ai(*a, **kw), configured_providers, model_name)
 register_framework_document_routes(app, login_required, viewer, pg_enabled, lambda *a, **kw: call_ai(*a, **kw), configured_providers, model_name)
 register_decision_routes(app, login_required, viewer, pg_enabled)
+register_privacy_routes(app, login_required, viewer, pg_enabled, path_for, configured_providers)
 
 if __name__ == "__main__":
     from desplegar.config import IS_PRODUCTION
