@@ -1,11 +1,11 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacidad · despleg.ar</title><link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=equipos-1"><link rel="stylesheet" href="{{ url_for('static', filename='teams.css') }}?v=3"></head><body>
-<header class="top"><a href="/" class="brand">despleg.ar <small>contextos vivos</small></a><nav><a href="/presentacion">Presentación</a><a href="/">Entrar</a></nav></header>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacidad · Desplegar</title><link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=equipos-1"><link rel="stylesheet" href="{{ url_for('static', filename='teams.css') }}?v=3"></head><body>
+<header class="top"><a href="/" class="brand">Desplegar <small>contextos vivos</small></a><nav><a href="/presentacion">Presentación</a><a href="/">Entrar</a></nav></header>
 <main class="team-main">
 {% if borrada %}<p class="team-flash ok" role="status">Tu cuenta se borró.</p>{% endif %}
 <h1>Privacidad y uso de inteligencia artificial</h1>
 
 <section class="team-card"><h2>Quién responde</h2>
-<p>despleg.ar es un desarrollo personal de Maximiliano Pérez, que lo opera desde Argentina. En el sitio web despleg.ar, el responsable de tus datos es Maximiliano Pérez, aunque entres a través de una institución.</p>
+<p>Desplegar es un desarrollo personal de Maximiliano Pérez, que opera el sitio web despleg.ar desde Argentina. En el sitio web despleg.ar, el responsable de tus datos es Maximiliano Pérez, aunque entres a través de una institución.</p>
 <p>Quien instala su propia copia de la aplicación en su servidor responde por los datos de esa copia.</p>
 <p>Contacto para tus datos: {% if contacto %}<a href="mailto:{{ contacto }}">{{ contacto }}</a>{% else %}<strong>[falta completar el correo de contacto]</strong>{% endif %}</p></section>
 

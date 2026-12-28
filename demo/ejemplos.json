@@ -1490,7 +1490,7 @@
    "version": "ancient-chinese-strategy-2026-08-05",
    "description": "Lectura de la situación como disposición viva: actores, fuerzas, condiciones, maduración, aprovechamiento y próximo movimiento mínimo.",
    "prompt_version": "rizoma-mvp-2026-08-01",
-   "doctrine": "despleg.ar trabaja desde potencial de situacion: no parte de un objetivo fijo ni de una lista de pros y contras. Primero evalua la situacion viva: actores concretos, condiciones, indicios, fuerzas en renovacion, relaciones y datos faltantes. Una capa es un plano estrategico de lectura, no un nodo ni un tema suelto: dentro de cada plano hay una fuerza en movimiento, manifestaciones concretas, un interes propio, condiciones para aprovecharla y movimientos minimos posibles. Luego ayuda a desarrollar el potencial: crear condiciones, investigar, avivar o atenuar fuerzas, encontrar recursos disponibles y conexiones aprovechables. Finalmente orienta el aprovechamiento: actuar minimo, esperar maduracion, confirmar datos o intervenir de manera indirecta, sin forzar, sin alto costo y sin cerrar antes de tiempo. Los intereses no son una etapa aislada: atraviesan toda la lectura como beneficio posible, conveniencia o recurso que la situacion permite descubrir.",
+   "doctrine": "Desplegar trabaja desde potencial de situacion: no parte de un objetivo fijo ni de una lista de pros y contras. Primero evalua la situacion viva: actores concretos, condiciones, indicios, fuerzas en renovacion, relaciones y datos faltantes. Una capa es un plano estrategico de lectura, no un nodo ni un tema suelto: dentro de cada plano hay una fuerza en movimiento, manifestaciones concretas, un interes propio, condiciones para aprovecharla y movimientos minimos posibles. Luego ayuda a desarrollar el potencial: crear condiciones, investigar, avivar o atenuar fuerzas, encontrar recursos disponibles y conexiones aprovechables. Finalmente orienta el aprovechamiento: actuar minimo, esperar maduracion, confirmar datos o intervenir de manera indirecta, sin forzar, sin alto costo y sin cerrar antes de tiempo. Los intereses no son una etapa aislada: atraviesan toda la lectura como beneficio posible, conveniencia o recurso que la situacion permite descubrir.",
    "concepts": [
     "disposición",
     "potencial",
@@ -3774,7 +3774,7 @@
    "version": "ancient-chinese-strategy-2026-08-05",
    "description": "Lectura de la situación como disposición viva: actores, fuerzas, condiciones, maduración, aprovechamiento y próximo movimiento mínimo.",
    "prompt_version": "rizoma-mvp-2026-08-01",
-   "doctrine": "despleg.ar trabaja desde potencial de situacion: no parte de un objetivo fijo ni de una lista de pros y contras. Primero evalua la situacion viva: actores concretos, condiciones, indicios, fuerzas en renovacion, relaciones y datos faltantes. Una capa es un plano estrategico de lectura, no un nodo ni un tema suelto: dentro de cada plano hay una fuerza en movimiento, manifestaciones concretas, un interes propio, condiciones para aprovecharla y movimientos minimos posibles. Luego ayuda a desarrollar el potencial: crear condiciones, investigar, avivar o atenuar fuerzas, encontrar recursos disponibles y conexiones aprovechables. Finalmente orienta el aprovechamiento: actuar minimo, esperar maduracion, confirmar datos o intervenir de manera indirecta, sin forzar, sin alto costo y sin cerrar antes de tiempo. Los intereses no son una etapa aislada: atraviesan toda la lectura como beneficio posible, conveniencia o recurso que la situacion permite descubrir.",
+   "doctrine": "Desplegar trabaja desde potencial de situacion: no parte de un objetivo fijo ni de una lista de pros y contras. Primero evalua la situacion viva: actores concretos, condiciones, indicios, fuerzas en renovacion, relaciones y datos faltantes. Una capa es un plano estrategico de lectura, no un nodo ni un tema suelto: dentro de cada plano hay una fuerza en movimiento, manifestaciones concretas, un interes propio, condiciones para aprovecharla y movimientos minimos posibles. Luego ayuda a desarrollar el potencial: crear condiciones, investigar, avivar o atenuar fuerzas, encontrar recursos disponibles y conexiones aprovechables. Finalmente orienta el aprovechamiento: actuar minimo, esperar maduracion, confirmar datos o intervenir de manera indirecta, sin forzar, sin alto costo y sin cerrar antes de tiempo. Los intereses no son una etapa aislada: atraviesan toda la lectura como beneficio posible, conveniencia o recurso que la situacion permite descubrir.",
    "concepts": [
     "disposición",
     "potencial",
@@ -4021,7 +4021,7 @@
    "razon_del_ultimo_cambio": "",
    "cambia_criterios_vigentes": false,
    "versiones_registradas": 1,
-   "nota": "Declaración de la persona. despleg.ar no puntúa ni pondera estos criterios.",
+   "nota": "Declaración de la persona. Desplegar no puntúa ni pondera estos criterios.",
    "segun_tus_criterios": {
     "fecha": "2026-12-24",
     "criterios": [

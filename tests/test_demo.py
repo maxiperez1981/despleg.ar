@@ -77,7 +77,7 @@ def test_walk_through_in_a_real_browser(tmp_path, ancho):
     assert res["errores"] == [] and res["desbordes"] == []
     assert len(set(res["pasos"])) == 9
     assert res["cartel"] == "Demostración con un caso ficticio"
-    assert "despleg.ar, un desarrollo de Maximiliano Pérez" in res["pie"]
+    assert "Desplegar, un desarrollo de Maximiliano Pérez" in res["pie"]
     assert res["enlaces"] == ["https://doi.org/10.5281/zenodo.23988812"]
     assert res["visibles_despues"] == res["ocultas_antes"] + 3  # las amplitudes ajenas, recién después
     assert res["inyectado"] == 0 and res["propio"]

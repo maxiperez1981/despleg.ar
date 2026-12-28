@@ -1,4 +1,4 @@
-"""Esquema relacional de PostgreSQL para despleg.ar."""
+"""Esquema relacional de PostgreSQL para Desplegar."""
 PG_SCHEMA = r"""
 create table if not exists usuarios (
   id text primary key,

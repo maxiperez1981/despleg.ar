@@ -1298,7 +1298,7 @@ def context_markdown(s, mode="complete"):
     lines = [
         f"# {pretty_text(ctx['title'])}", "",
         "## Resumen ejecutivo",
-        "despleg.ar no entrega una respuesta final: construye un contexto recorrible para que la situación pueda desplegarse sin cerrarse antes de tiempo.",
+        "Desplegar no entrega una respuesta final: construye un contexto recorrible para que la situación pueda desplegarse sin cerrarse antes de tiempo.",
         f"Índice orientativo de desarrollo del contexto: {maturity.get('score', 's/d')}/100 ({pretty_text(maturity.get('label', 'sin calcular'))}). No indica qué decidir ni mide verdad objetiva; indica cuán confiable, verificable y reutilizable está el contexto.",
         "Lectura provisoria: preparar condiciones antes de cerrar una decisión o movimiento. La situación mejora si aparecen datos verificables, criterios claros, costos reales, alternativas comparables y límites de riesgo.", "",
         *focus_markdown_lines(s),
@@ -1307,7 +1307,7 @@ def context_markdown(s, mode="complete"):
         "Esta lectura retoma el esquema del sitio Potencial de Situación: evaluar la situación, desarrollar el potencial y leer beneficios/intereses. Una capa se entiende como plano estratégico de lectura: allí se reconoce una fuerza en movimiento, sus manifestaciones, el interés propio frente a esa fuerza, las condiciones para aprovecharla y los movimientos mínimos posibles. No busca imponer una decisión, sino disponer mejor el contexto para que el efecto favorable pueda surgir sin forzar.",
         "### Marco conceptual aplicado",
         "El marco no es una teoría decorativa agregada al final: ordena el modo en que el contexto se construye. Del sitio Potencial de Situación toma el método práctico de evaluar, desarrollar potencial y leer intereses antes de decidir. De François Jullien toma la idea de eficacia situada: observar configuración, propensión, transformación silenciosa y ocasión, en vez de imponer un plan abstracto sobre una situación viva.",
-        "En este sentido, despleg.ar no promete una decisión correcta automática. Promete una búsqueda más potente y trazable: recorrer planos, fuerzas, actores, recursos, declaraciones, inferencias, datos documentados, evidencias externas, supuestos y relaciones para saber si conviene actuar, esperar, investigar o preparar condiciones.",
+        "En este sentido, Desplegar no promete una decisión correcta automática. Promete una búsqueda más potente y trazable: recorrer planos, fuerzas, actores, recursos, declaraciones, inferencias, datos documentados, evidencias externas, supuestos y relaciones para saber si conviene actuar, esperar, investigar o preparar condiciones.",
         "### 1. Evaluar la situación",
         "Comprender la lógica interna, los tiempos, las propensiones y los indicios mínimos. En este caso, el movimiento posible no aparece como decisión cerrada: debe leerse a partir de actores concretos, recursos disponibles, datos faltantes, costos, riesgos y condiciones todavía no verificadas.",
         "### 2. Desarrollar el potencial",
@@ -1559,7 +1559,7 @@ def export_markdown(s):
     lines.append("\n## Dialogo completo\n")
     for e in s.get("entries", []):
         lines.append(f"### {e.get('created_at','')} - usuario\n{e.get('raw_text','')}\n")
-        lines.append(f"### {e.get('created_at','')} - despleg.ar\n{e.get('assistant_text') or e.get('change_summary') or ''}\n")
+        lines.append(f"### {e.get('created_at','')} - Desplegar\n{e.get('assistant_text') or e.get('change_summary') or ''}\n")
     ci = context_insights(s)
     lines.append("\n## Fuerzas especificas\n")
     for f in ci.get("forces", []):
@@ -1581,7 +1581,7 @@ def export_obsidian_markdown(s):
     for e in ctx["entries"]:
         lines.append(f"- {e.get('created_at','')}: {e.get('raw_text','')}")
         if e.get("assistant_text"):
-            lines.append(f"  - despleg.ar: {e.get('assistant_text')}")
+            lines.append(f"  - Desplegar: {e.get('assistant_text')}")
     lines.append("\n## Nodos")
     for n in ctx["nodes"]:
         lines.append(f"- [[{pretty_text(n.get('label'))}]] ({pretty_text(n.get('node_type'))}): {pretty_text(n.get('description',''))}")

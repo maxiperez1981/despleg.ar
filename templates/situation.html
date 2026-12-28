@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>{{ s.title }} | despleg.ar</title>
+  <title>{{ s.title }} | Desplegar</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=20261026-reading-layout">
   <link rel="stylesheet" href="{{ url_for('static', filename='comparison.css') }}?v=20261027">
 <link rel="stylesheet" href="{{ url_for('static', filename='reviews.css') }}?v=20261027">
@@ -12,7 +12,7 @@
 </head>
 <body class="reading-screen">
   <header class="top minimal-top">
-    <a href="/" class="brand">despleg.ar <small>generador de contexto</small></a>
+    <a href="/" class="brand">Desplegar <small>generador de contexto</small></a>
     <nav><a href="{{ url_for('graph_view', sid=s.id) }}">Memoria gráfica</a><a href="/">Situaciones</a><a href="{{ url_for('conexiones_caso', sid=s.id) }}">Conexiones</a><a href="{{ url_for('marco_caso', sid=s.id) }}">Marco</a><a href="{{ url_for('team_list') }}">Equipos</a></nav>
   </header>
 

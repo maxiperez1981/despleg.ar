@@ -54,7 +54,7 @@ PROVIDER_LABELS = {"openai": "IA 1", "claude": "IA 2", "gemini": "IA 3", "local"
 INTEGRATOR_PROVIDER = "openai"
 PROMPT_VERSION = "rizoma-mvp-2026-08-01"
 DOCTRINE = (
-    "despleg.ar trabaja desde potencial de situacion: no parte de un objetivo fijo ni de una lista de pros y contras. "
+    "Desplegar trabaja desde potencial de situacion: no parte de un objetivo fijo ni de una lista de pros y contras. "
     "Primero evalua la situacion viva: actores concretos, condiciones, indicios, fuerzas en renovacion, relaciones y datos faltantes. "
     "Una capa es un plano estrategico de lectura, no un nodo ni un tema suelto: dentro de cada plano hay una fuerza en movimiento, manifestaciones concretas, un interes propio, condiciones para aprovecharla y movimientos minimos posibles. "
     "Luego ayuda a desarrollar el potencial: crear condiciones, investigar, avivar o atenuar fuerzas, encontrar recursos disponibles y conexiones aprovechables. "

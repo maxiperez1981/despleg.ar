@@ -1,5 +1,5 @@
 {% extends "_shell.html" %}
-{% block title %}Marco institucional · despleg.ar{% endblock %}
+{% block title %}Marco institucional · Desplegar{% endblock %}
 {% block content %}
 {% macro token() %}<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">{% endmacro %}
 {% macro ruta(accion, hid=none) %}{% if v.equipo %}{{ url_for('marco_equipo_' ~ accion, eid=v.equipo, hid=hid) if hid else url_for('marco_equipo_' ~ accion, eid=v.equipo) }}{% else %}{{ url_for('marco_caso_' ~ accion, sid=v.caso, hid=hid) if hid else url_for('marco_caso_' ~ accion, sid=v.caso) }}{% endif %}{% endmacro %}

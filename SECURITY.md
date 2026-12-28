@@ -1,6 +1,6 @@
 # Seguridad
 
-despleg.ar es un prototipo mantenido por una sola persona. No hay un equipo de guardia
+Desplegar es un prototipo mantenido por una sola persona. No hay un equipo de guardia
 ni plazos de respuesta comprometidos.
 
 ## Cómo avisar de una falla

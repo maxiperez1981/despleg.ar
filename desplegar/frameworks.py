@@ -1,4 +1,4 @@
-﻿"""Framework registry for despleg.ar analysis readings."""
+﻿"""Framework registry for Desplegar analysis readings."""
 
 from copy import deepcopy
 
@@ -93,7 +93,7 @@ KAHNEMAN_TVERSKY_FRAMEWORK = {
     ),
     "prompt_version": "kahneman-tversky-mvp-2026-08-05",
     "doctrine": (
-        "despleg.ar trabaja esta lectura desde Kahneman y Tversky: no decide por la persona ni mezcla teorías. "
+        "Desplegar trabaja esta lectura desde Kahneman y Tversky: no decide por la persona ni mezcla teorías. "
         "Analiza cómo se está formando el juicio bajo incertidumbre: qué datos son realmente observados, qué supuestos se completan por heurística, "
         "qué pérdidas o ganancias pesan más, qué marco de referencia ordena la decisión, qué sesgos podrían distorsionar la lectura y qué evidencia falta. "
         "Las IA cumplen roles complementarios dentro de este mismo marco: detectar heurísticas, revisar evidencia, contrastar encuadres, identificar riesgos de sobreconfianza "
@@ -157,7 +157,7 @@ SYSTEMIC_THINKING_FRAMEWORK = {
     ),
     "prompt_version": "systemic-thinking-mvp-2026-08-05",
     "doctrine": (
-        "despleg.ar trabaja esta lectura desde pensamiento sistémico: no busca culpables ni soluciones lineales. "
+        "Desplegar trabaja esta lectura desde pensamiento sistémico: no busca culpables ni soluciones lineales. "
         "Lee patrones recurrentes, relaciones circulares, bucles de refuerzo o balance, demoras entre acción y efecto, límites del sistema, "
         "actores acoplados y puntos de apalancamiento. Todas las IA operan dentro de este marco y deben evitar mezclar categorías de otros modelos. "
         "La decantación pregunta si el sistema ya muestra un patrón suficientemente claro y qué intervención mínima permitiría aprender sin desestabilizarlo."
@@ -220,7 +220,7 @@ ACTOR_NETWORK_FRAMEWORK = {
     ),
     "prompt_version": "actor-network-mvp-2026-08-05",
     "doctrine": (
-        "despleg.ar trabaja esta lectura desde actor-red y mediaciones: no separa de entrada lo humano, "
+        "Desplegar trabaja esta lectura desde actor-red y mediaciones: no separa de entrada lo humano, "
         "lo institucional, lo documental y lo técnico como planos aislados. Lee cómo cada actante participa "
         "en la situación, qué mediaciones conectan actores entre planos, qué intereses son traducidos por documentos, "
         "herramientas o instituciones, quién habla por quién, qué controversias siguen abiertas y qué inscripciones "

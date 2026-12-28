@@ -246,7 +246,7 @@ def focus_payload(s):
         'razon_del_ultimo_cambio': record.get('change_reason', ''),
         'cambia_criterios_vigentes': record.get('deviates_from_standing', False),
         'versiones_registradas': len(focus_records(s)),
-        'nota': 'Declaración de la persona. despleg.ar no puntúa ni pondera estos criterios.',
+        'nota': 'Declaración de la persona. Desplegar no puntúa ni pondera estos criterios.',
     }
     state = criteria_reading_state(s)
     reading = state['reading']

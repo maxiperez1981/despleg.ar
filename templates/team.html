@@ -1,5 +1,5 @@
 {% extends "_shell.html" %}
-{% block title %}{{ st.team.nombre }} · despleg.ar{% endblock %}
+{% block title %}{{ st.team.nombre }} · Desplegar{% endblock %}
 {% block content %}
 {% set eid = st.team.id %}
 {% macro token() %}<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">{% endmacro %}

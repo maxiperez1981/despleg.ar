@@ -1,5 +1,5 @@
 {% extends "_shell.html" %}
-{% block title %}Decisión · {{ d.equipo.nombre }} · despleg.ar{% endblock %}
+{% block title %}Decisión · {{ d.equipo.nombre }} · Desplegar{% endblock %}
 {% block content %}
 {% set eid = d.equipo.id %}
 {% macro token() %}<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">{% endmacro %}

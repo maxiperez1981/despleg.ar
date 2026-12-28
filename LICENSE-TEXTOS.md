@@ -20,7 +20,7 @@ Todo lo demás, incluido el marcado y el código de esos mismos archivos, está 
 
 ## Cómo citar
 
-«despleg.ar, de Maximiliano Pérez, CC BY 4.0», con un enlace a la licencia y la indicación de si
+«Desplegar, de Maximiliano Pérez, CC BY 4.0», con un enlace a la licencia y la indicación de si
 se hicieron cambios.
 
 Los libros y preprints enlazados desde la página de presentación no forman parte de este

@@ -58,7 +58,7 @@ def context_claims(s):
                 "why": c.get("why") or c.get("evidence_source") or "",
                 "source": c.get("source") or c.get("evidence_source") or "relato/contexto",
                 "date": c.get("date") or c.get("created_at") or s.get("updated_at") or "sin fecha",
-                "generated_by": c.get("generated_by") or c.get("provider") or "despleg.ar",
+                "generated_by": c.get("generated_by") or c.get("provider") or "Desplegar",
                 "version": c.get("version") or "actual",
                 "modified_by_movement": c.get("modified_by_movement") or c.get("movement") or "pendiente",
             })
