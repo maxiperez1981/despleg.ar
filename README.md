@@ -160,3 +160,7 @@ Para avisar de una falla: [SECURITY.md](SECURITY.md).
   [CC BY 4.0](LICENSE-TEXTOS.md).
 
 Las bibliotecas de terceros están en [TERCEROS.md](TERCEROS.md).
+
+## Alcance territorial
+
+Este proyecto no se ofrece como servicio ni se comercializa en la Unión Europea ni en Estados Unidos. Quien instale o use una copia es responsable de cumplir las leyes del lugar donde lo haga.
