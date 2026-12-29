@@ -11,7 +11,7 @@ Cada instalación de este programa es independiente: quien la opera responde por
 se carguen en ella. El autor solo opera el sitio web [despleg.ar](https://despleg.ar), y los
 datos de ese sitio se tratan según su [aviso de privacidad](https://despleg.ar/privacidad).
 
-El sitio web despleg.ar no se ofrece en la Unión Europea ni en Estados Unidos.
+El sitio web despleg.ar no se ofrece en Europa ni en Estados Unidos.
 
 ## Para qué sirve
 
