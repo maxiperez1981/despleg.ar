@@ -16,6 +16,7 @@ def register_privacy_routes(app, login_required, viewer, pg_enabled, path_for, c
     def privacy_page():
         return render_template("privacidad.html",
                                contacto=os.getenv("PRIVACY_CONTACT", "").strip(),
+                               responsable=os.getenv("PRIVACY_RESPONSIBLE", "").strip(),
                                proveedores=[PROVEEDORES[p] for p in configured_providers() if p in PROVEEDORES],
                                borrada=request.args.get("cuenta") == "borrada")
 

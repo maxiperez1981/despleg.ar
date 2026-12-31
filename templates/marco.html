@@ -4,7 +4,7 @@
 {% macro token() %}<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">{% endmacro %}
 <h1>Marco institucional</h1>
 <p>Políticas, reglamentos y procedimientos, separados de las situaciones. <strong>Cargar un documento no lo mete en ningún caso:</strong> en cada situación o equipo alguien lo activa y elige cuáles se consideran.</p>
-<p class="composer-privacy team-warning" role="note">La herramienta <strong>no verifica</strong> que un documento sea auténtico ni que esté vigente. No cargues datos personales ni información reservada.</p>
+<p class="composer-privacy team-warning" role="note">La herramienta <strong>no verifica</strong> que un documento sea auténtico ni que esté vigente. No cargues datos personales, de salud ni información reservada.</p>
 
 <section class="team-card"><h2>Documentos</h2>
 {% for d in documentos %}<div class="team-item"><a href="{{ url_for('marco_documento', did=d.id) }}"><strong>{{ d.nombre }}</strong> · versión {{ d.version }}</a>{% if d.reemplazado %} · <em>reemplazada</em>{% endif %}

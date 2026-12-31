@@ -7,11 +7,16 @@ antes de instalarlo.
 
 ## Responsabilidad sobre los datos
 
-Cada instalación de este programa es independiente: quien la opera responde por los datos que
-se carguen en ella. El autor solo opera el sitio web [despleg.ar](https://despleg.ar), y los
+Quien descarga, instala o usa este programa por su cuenta, sea una persona o una institución, es
+responsable de su instalación, de los datos personales que trate y de cumplir las normas de su país. El
+autor no opera esas instalaciones, no accede a sus datos ni responde por ellas.
+
+El autor solo opera el sitio web [despleg.ar](https://despleg.ar), y los
 datos de ese sitio se tratan según su [aviso de privacidad](https://despleg.ar/privacidad).
 
-El sitio web despleg.ar no se ofrece en Europa ni en Estados Unidos.
+El servicio del sitio web despleg.ar se ofrece hoy en América Latina. Todavía no se ofrece en la Unión
+Europea, el resto de Europa ni Estados Unidos. El código es abierto y se puede descargar desde cualquier
+lugar.
 
 ## Para qué sirve
 
@@ -90,6 +95,7 @@ interfaces y, si `DESPLEGAR_ENV` no es `production`, deja encendido el depurador
 | `OLLAMA_API_KEY`, `OLLAMA_MODEL` | reservadas; hoy sin efecto |
 | `DISABLED_AI_PROVIDERS` | proveedores apagados, separados por coma |
 | `AI_DAILY_CALL_LIMIT`, `AI_DAILY_TRANSCRIPTION_LIMIT` | topes diarios por cuenta |
+| `PRIVACY_RESPONSIBLE` | responsable del tratamiento que muestra la página de privacidad |
 | `PRIVACY_CONTACT` | correo de contacto que muestra la página de privacidad |
 | `PORT` | de referencia; el puerto real se define al arrancar gunicorn |
 
@@ -126,9 +132,10 @@ Sobre privacidad:
   se envían tal cual, igual que el audio dictado.
 - Cada persona puede descargar sus datos y borrar su cuenta. No hay borrado automático ni un
   plazo de retención para las copias de seguridad.
+- No cargues datos personales, de salud, información reservada ni situaciones identificables.
 - Quien instala su propia copia responde por los datos que se carguen en ella. Antes de usarla,
-  adaptá `templates/privacidad.html`: nombra a quien responde por el sitio
-  original. La página no indica base legal; revisala con alguien que sepa de protección de datos.
+  completá `PRIVACY_RESPONSIBLE` y `PRIVACY_CONTACT` y revisá
+  `templates/privacidad.html`: los plazos de registros y copias que describe son los del sitio original. La página no indica base legal; revisala con alguien que sepa de protección de datos.
 
 Sobre autenticación:
 
@@ -160,7 +167,3 @@ Para avisar de una falla: [SECURITY.md](SECURITY.md).
   [CC BY 4.0](LICENSE-TEXTOS.md).
 
 Las bibliotecas de terceros están en [TERCEROS.md](TERCEROS.md).
-
-## Alcance territorial
-
-Este proyecto no se ofrece como servicio ni se comercializa en la Unión Europea ni en Estados Unidos. Quien instale o use una copia es responsable de cumplir las leyes del lugar donde lo haga.

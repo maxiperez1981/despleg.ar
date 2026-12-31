@@ -5,9 +5,10 @@
 <h1>Privacidad y uso de inteligencia artificial</h1>
 
 <section class="team-card"><h2>Quién responde</h2>
-<p>Desplegar es un desarrollo personal de Maximiliano Pérez, que opera el sitio web despleg.ar desde Argentina. En el sitio web despleg.ar, el responsable de tus datos es Maximiliano Pérez, aunque entres a través de una institución.</p>
+<p>Desplegar es un desarrollo personal de Maximiliano Pérez.</p>
+<p>El responsable del tratamiento de los datos de esta instalación es <strong>{{ responsable or '[RESPONSABLE DEL TRATAMIENTO]' }}</strong>, aunque entres a través de una institución.</p>
 <p>Quien instala su propia copia de la aplicación en su servidor responde por los datos de esa copia.</p>
-<p>Contacto para tus datos: {% if contacto %}<a href="mailto:{{ contacto }}">{{ contacto }}</a>{% else %}<strong>[falta completar el correo de contacto]</strong>{% endif %}</p></section>
+<p>Contacto para tus datos: {% if contacto %}<a href="mailto:{{ contacto }}">{{ contacto }}</a>{% else %}<strong>[CORREO DE CONTACTO]</strong>{% endif %}</p></section>
 
 <section class="team-card"><h2>Qué se guarda y para qué</h2>
 <ul><li>Tu usuario y una huella de tu contraseña, para que puedas entrar.</li>
@@ -21,7 +22,7 @@
 <p>Puede incluir tu relato, los cambios que sumes, los criterios que anotes, lo compartido con un equipo cuando usás sus funciones de IA y documentos de marco no marcados como «no enviar».</p>
 <p>Antes de enviarlo se ocultan correos, teléfonos y documentos de identidad que se reconozcan por su formato. <strong>No es anonimización:</strong> nombres, direcciones, instituciones y demás detalles se envían tal como los escribís. El audio que dictás se envía a OpenAI para transcribirlo, sin cambios, y la aplicación no lo guarda.</p>
 <p>A OpenAI se le pide que no conserve las respuestas. Cada proveedor puede guardar registros por un tiempo para controlar abusos, según sus propias condiciones.</p>
-<p><strong>No cargues datos personales, información reservada ni situaciones identificables.</strong></p></section>
+<p><strong>No cargues datos personales, de salud, información reservada ni situaciones identificables.</strong></p></section>
 
 <section class="team-card"><h2>La IA puede equivocarse</h2>
 <p>Las lecturas, relaciones y preguntas las genera una inteligencia artificial. No están verificadas. La aplicación no decide nada por vos ni evalúa personas.</p></section>

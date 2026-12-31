@@ -65,12 +65,18 @@ def test_privacy_page_is_public_and_shows_contact(monkeypatch):
         pytest.skip("necesita una base de prueba")
     monkeypatch.delenv("PRIVACY_CONTACT", raising=False)
     html = app.app.test_client().get("/privacidad")
-    assert html.status_code == 200 and "falta completar el correo" in html.get_data(as_text=True)
+    assert html.status_code == 200 and "[CORREO DE CONTACTO]" in html.get_data(as_text=True)
     monkeypatch.setenv("PRIVACY_CONTACT", "contacto@ejemplo.test")
     assert "contacto@ejemplo.test" in app.app.test_client().get("/privacidad").get_data(as_text=True)
     assert "/privacidad" in app.app.test_client().get("/login").get_data(as_text=True)
     texto = html.get_data(as_text=True)
-    assert "responsable de tus datos es Maximiliano Pérez" in texto and "se eliminan a los 14 días" in texto
+    assert "se eliminan a los 14 días" in texto
+    monkeypatch.delenv("PRIVACY_RESPONSIBLE", raising=False)
+    assert "[RESPONSABLE DEL TRATAMIENTO]" in app.app.test_client().get("/privacidad").get_data(as_text=True)
+    monkeypatch.setenv("PRIVACY_RESPONSIBLE", "Persona de Ejemplo")
+    con_nombre = app.app.test_client().get("/privacidad").get_data(as_text=True)
+    assert "Persona de Ejemplo" in con_nombre and "[RESPONSABLE DEL TRATAMIENTO]" not in con_nombre
+    assert "Al entrar confirmás que leíste" in app.app.test_client().get("/login").get_data(as_text=True)
     assert "no guarda registro de visitas" not in texto
 
 
